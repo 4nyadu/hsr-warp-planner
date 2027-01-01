@@ -1,0 +1,2214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HSR Warp Planner</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111113;
+      --surface-2: #161619;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f4f4f5;
+      --muted: #9ca3af;
+      --dim: #6b7280;
+      --accent: #ffffff;
+      --accent-ink: #09090b;
+      --danger: #fca5a5;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-msg {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn.primary:hover { opacity: 0.92; }
+    .btn.sm { padding: 4px 8px; font-size: 11px; }
+    .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn.ghost:hover { color: var(--text); background: var(--surface); }
+    .btn.danger-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+    .btn.danger-ghost:hover { color: var(--danger); border-color: rgba(252, 165, 165, 0.45); background: rgba(252, 165, 165, 0.08); }
+
+    /* Controls Bar */
+    .controls-panel {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr) auto minmax(0, 0.9fr) auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .controls-row.income-row {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.85fr) minmax(0, 1fr);
+    }
+
+    .controls-row.income-row.has-custom {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.75fr) minmax(0, 1.7fr) minmax(0, 0.95fr);
+    }
+
+    @media (max-width: 980px) {
+      .controls-row,
+      .controls-row.income-row,
+      .controls-row.income-row.has-custom {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 580px) {
+      .controls-row,
+      .controls-row.income-row,
+      .controls-row.income-row.has-custom {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 5px;
+      position: relative;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .control {
+      height: 36px;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 9px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .control:focus { border-color: var(--border-strong); }
+
+    .readonly-box {
+      display: flex;
+      align-items: center;
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 500;
+      user-select: none;
+      cursor: default;
+    }
+
+    .field label.check-inline {
+      height: 36px;
+      font-size: 12px;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .field label.check-inline input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      display: grid;
+      place-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .field label.check-inline input[type="checkbox"]:hover {
+      border-color: var(--accent);
+    }
+
+    .field label.check-inline input[type="checkbox"]:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+    }
+
+    .field label.check-inline input[type="checkbox"]::after {
+      content: "";
+      width: 9px;
+      height: 5px;
+      border-left: 2px solid var(--accent-ink);
+      border-bottom: 2px solid var(--accent-ink);
+      transform: rotate(-45deg) translate(1px, -1px);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .field label.check-inline input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .field label.check-inline input[type="checkbox"]:checked::after {
+      opacity: 1;
+    }
+
+    .endgame-box {
+      height: 36px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 5px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .endgame-box input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .seg-mini {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-mini button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .seg-mini button.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    /* Popover */
+    .popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 50;
+      width: 310px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .popover.right { left: auto; right: 0; }
+
+    .popover-title {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .pop-row select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 7px;
+      font-size: 11px;
+    }
+
+    .pop-foot {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Table */
+    .table-wrap {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: visible;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 920px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 12px;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .cell-input {
+      width: 112px;
+      height: 30px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 7px;
+      font-size: 12px;
+    }
+
+    .goal-select {
+      height: 30px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 6px;
+      font-size: 11px;
+    }
+
+    .neg { color: var(--danger); }
+
+    .odds-bar {
+      width: 72px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .odds-bar > i {
+      display: block;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    .table-footer {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    /* Simple Calculator */
+    .simple-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .simple-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .simple-odds-big {
+      font-size: 42px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .pct-table {
+      width: 100%;
+      min-width: 0;
+      margin-top: 12px;
+    }
+
+    .pct-table th, .pct-table td { padding: 6px 8px; }
+
+    .simple-avg-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .simple-avg-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .simple-avg-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .simple-targets {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .simple-targets-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(0, 0.85fr) 28px;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .simple-target-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(0, 0.85fr) 28px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .simple-targets-foot {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 620px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stepper button {
+      width: 22px;
+      height: 22px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* Assumptions Tooltip */
+    .info-tip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .info-tip-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .info-tip-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .info-tip.open .info-tip-btn {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .info-tip-card {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 60;
+      width: min(330px, calc(100vw - 32px));
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-4px);
+      transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+      pointer-events: none;
+    }
+
+    .info-tip.open .info-tip-card {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .info-tip-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .info-tip-list {
+      margin: 0;
+      padding-left: 16px;
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .info-tip-list strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .info-tip-card.up-left {
+      top: auto;
+      bottom: calc(100% + 8px);
+      left: 0;
+      right: auto;
+      width: min(440px, calc(100vw - 32px));
+      max-height: 70vh;
+      overflow-y: auto;
+      transform: translateY(4px);
+    }
+
+    @media (max-width: 580px) {
+      .info-tip-card.up-left {
+        left: -94px;
+      }
+    }
+
+    .info-tip.open .info-tip-card.up-left {
+      transform: translateY(0);
+    }
+
+    .leak-ref-table {
+      width: 100%;
+      min-width: 0;
+      border-collapse: collapse;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .leak-ref-table th {
+      padding: 5px 6px;
+      font-size: 10.5px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .leak-ref-table td {
+      padding: 6px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .leak-ref-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .leak-ref-table td strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="title">HSR Warp Planner</h1>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="roadmap">Roadmap Planner</button>
+          <button class="tab-btn" data-tab="simple">Simple Calculator</button>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="info-tip" id="roadmapAssumptionsTip">
+          <button type="button" class="info-tip-btn" aria-label="Roadmap Planner Assumptions" aria-expanded="false">?</button>
+          <div class="info-tip-card" role="dialog">
+            <div class="info-tip-title">
+              <span>Roadmap Planner Assumptions</span>
+              <button type="button" class="btn ghost sm info-tip-close" aria-label="Close">&times;</button>
+            </div>
+            <ul class="info-tip-list">
+              <li><strong>Starlight Refund:</strong> Automatically includes a fixed 7.5% average pull refund.</li>
+              <li><strong>Phase Split:</strong> Patch income is split 55% in Phase 1 and 45% in Phase 2 (e.g., as F2P with 78 base pulls, it assumes 43 pulls in Phase 1 and 35 pulls in Phase 2).</li>
+              <li><strong>Banner Rates:</strong> Character 56.25% featured rate (soft pity 74, +6%/pull, hard 90); Light Cone 78.125% featured rate (soft pity 66, +7%/pull, hard 80).</li>
+              <li><strong>Cumulative Odds:</strong> Carries the full remaining-pull distribution across phases; starting pity &amp; guarantees apply once to your first matching banner.</li>
+              <li><strong>Skipped Phases:</strong> Income from phases between rows is automatically added to the next phase's Start pulls.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section id="roadmapView">
+      <div class="controls-panel">
+        <div class="controls-row" id="accountControlsRow">
+          <div class="field">
+            <label for="startPulls">Starting Pulls</label>
+            <input class="control num" type="number" id="startPulls" min="0" max="50000" step="1" />
+          </div>
+          <div class="field">
+            <label for="startJades">Starting Jades</label>
+            <input class="control num" type="number" id="startJades" min="0" max="8000000" step="10" />
+          </div>
+          <div class="field">
+            <label for="initCharPity">Char Pity</label>
+            <input class="control num" type="number" id="initCharPity" min="0" max="89" step="1" />
+          </div>
+          <div class="field">
+            <label class="check-inline" for="initCharGuar">
+              <span>Char Guarantee</span>
+              <input type="checkbox" id="initCharGuar" />
+            </label>
+          </div>
+          <div class="field">
+            <label for="initLcPity">LC Pity</label>
+            <input class="control num" type="number" id="initLcPity" min="0" max="79" step="1" />
+          </div>
+          <div class="field">
+            <label class="check-inline" for="initLcGuar">
+              <span>LC Guarantee</span>
+              <input type="checkbox" id="initLcGuar" />
+            </label>
+          </div>
+        </div>
+
+        <div class="controls-row income-row" id="incomeControlsRow">
+          <div class="field">
+            <label for="incomeTier">Patch Income</label>
+            <select class="control" id="incomeTier">
+              <option value="f2p">F2P (78 base)</option>
+              <option value="express">Express Pass (97 base)</option>
+              <option value="glory">Express + Nameless Glory (105 base)</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="field" id="customIncomeField" style="display:none;">
+            <label for="customIncomeVal">Custom Base</label>
+            <input class="control num" type="number" id="customIncomeVal" min="0" max="5000" step="1" />
+          </div>
+          <div class="field" id="endgameField">
+            <label>
+              <span>Endgame Cleared</span>
+              <span class="num" id="endgameLabel">100% (+17)</span>
+            </label>
+            <div class="endgame-box">
+              <input type="range" id="endgameSlider" min="0" max="100" step="5" />
+              <div class="seg-mini">
+                <button type="button" id="egModeSlider" class="active">%</button>
+                <button type="button" id="egModeCustom">Custom</button>
+              </div>
+            </div>
+            <div class="popover" id="endgamePopover" style="display:none;">
+              <div class="popover-title">
+                <span>Custom Endgame</span>
+                <button type="button" class="btn ghost sm" id="closeEndgamePop">Close</button>
+              </div>
+              <div class="pop-row">
+                <span>Memory of Chaos</span>
+                <select id="mocSelect"></select>
+              </div>
+              <div class="pop-row">
+                <span>Pure Fiction</span>
+                <select id="pfSelect"></select>
+              </div>
+              <div class="pop-row">
+                <span>Apocalyptic Shadow</span>
+                <select id="asSelect"></select>
+              </div>
+              <div class="pop-foot num">
+                <span id="customEgJade">2,700 Jade</span>
+                <span id="customEgPulls">+17 pulls / patch</span>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Total Patch Income</label>
+            <div class="control num readonly-box" id="effectivePatchSummary">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Phase</th>
+                <th>Character</th>
+                <th>Eidolon</th>
+                <th>Superimposition</th>
+                <th>Start</th>
+                <th>Income</th>
+                <th>Top-Up</th>
+                <th>Avg Cost</th>
+                <th title="Cumulative probability of completing all goals up through this phase">Odds</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="roadmapBody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <div style="position:relative;display:inline-flex;align-items:center;gap:8px;">
+            <button type="button" class="btn primary sm" id="openAddPhaseBtn">+ Add Phase</button>
+            <div class="info-tip">
+              <button type="button" class="info-tip-btn" aria-label="Projected 5.X Banner Leaks" aria-expanded="false">?</button>
+              <div class="info-tip-card up-left" role="dialog">
+                <div class="info-tip-title">
+                  <span>Projected 5.X Banner Leaks (Subject to Change)</span>
+                  <button type="button" class="btn ghost sm info-tip-close" aria-label="Close">&times;</button>
+                </div>
+                <table class="leak-ref-table">
+                  <thead>
+                    <tr>
+                      <th>Patch</th>
+                      <th>Phase 1</th>
+                      <th>Phase 2</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="num"><strong>5.0</strong></td>
+                      <td><strong>Firefly • Afterflare</strong></td>
+                      <td><strong>Hearthlorn</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="num"><strong>5.1</strong></td>
+                      <td><strong>Berta III</strong></td>
+                      <td><strong>TBA</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="num"><strong>5.2</strong></td>
+                      <td><strong>Kafka SP</strong></td>
+                      <td><strong>Obsidian</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="num"><strong>5.3</strong></td>
+                      <td><strong>Dan Heng SP</strong></td>
+                      <td><strong>Xuanquan</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="num"><strong>5.4</strong></td>
+                      <td><strong>March 7th SP</strong></td>
+                      <td><strong>TBA</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="num"><strong>5.5</strong></td>
+                      <td><strong>Stephen Lloyd, Castorice SP</strong></td>
+                      <td><strong>TBA</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="num"><strong>5.6</strong></td>
+                      <td><strong>Castorice SP, Opal, Durandal</strong></td>
+                      <td><strong>TBA</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="num"><strong>5.7</strong></td>
+                      <td><strong>Terminus</strong></td>
+                      <td><strong>TBA</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="popover" id="addPhasePopover" style="display:none;bottom:calc(100% + 6px);top:auto;">
+              <div class="popover-title">Add Phase</div>
+              <div class="pop-row">
+                <span>Version</span>
+                <select id="newPhaseVer"></select>
+              </div>
+              <div class="pop-row">
+                <span>Half</span>
+                <select id="newPhaseHalf">
+                  <option value="1">Phase 1</option>
+                  <option value="2">Phase 2</option>
+                </select>
+              </div>
+              <div class="pop-row" id="newPhaseCharSelectRow">
+                <span>Character</span>
+                <select id="newPhaseCharSelect" style="width:150px;"></select>
+              </div>
+              <div class="pop-row" id="newPhaseCustomRow" style="display:none;">
+                <span>Custom</span>
+                <input class="cell-input" id="newPhaseChar" placeholder="Character name" style="width:150px;" />
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:6px;">
+                <button type="button" class="btn sm" id="cancelAddPhase">Cancel</button>
+                <button type="button" class="btn primary sm" id="confirmAddPhase">Add</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="simpleView" style="display:none;">
+      <div class="simple-grid">
+        <div class="card">
+          <div class="controls-row" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+            <div class="field">
+              <label for="sPulls">Pulls</label>
+              <input class="control num" type="number" id="sPulls" min="0" max="50000" step="1" />
+            </div>
+            <div class="field">
+              <label for="sJades">Jades</label>
+              <input class="control num" type="number" id="sJades" min="0" max="8000000" step="10" />
+            </div>
+            <div class="field">
+              <label for="sCharPity">Char Pity</label>
+              <input class="control num" type="number" id="sCharPity" min="0" max="89" />
+            </div>
+            <div class="field">
+              <label class="check-inline" for="sCharGuar">
+                <span>Char Guarantee</span>
+                <input type="checkbox" id="sCharGuar" />
+              </label>
+            </div>
+            <div class="field">
+              <label for="sLcPity">LC Pity</label>
+              <input class="control num" type="number" id="sLcPity" min="0" max="79" />
+            </div>
+            <div class="field">
+              <label class="check-inline" for="sLcGuar">
+                <span>LC Guarantee</span>
+                <input type="checkbox" id="sLcGuar" />
+              </label>
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label for="sStarlight">Starlight Refund</label>
+              <select class="control" id="sStarlight">
+                <option value="0">None (0%)</option>
+                <option value="0.05">Unlucky (5%)</option>
+                <option value="0.075">Average (7.5%)</option>
+                <option value="0.10">Lucky (10%)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="simple-targets">
+            <div class="simple-targets-head">
+              <span>Character</span>
+              <span>Eidolon</span>
+              <span>Superimposition</span>
+              <span></span>
+            </div>
+            <div id="simpleTargetsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="simple-targets-foot">
+              <button type="button" class="btn primary sm" id="addSimpleCharBtn">+ Add Character</button>
+              <span class="status-msg num" id="simpleTargetsSummary"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:11px;color:var(--muted);">Success Odds</div>
+          <div class="simple-odds-big num" id="sOdds">—</div>
+          <div class="odds-bar" style="width:100%;height:7px;margin-top:8px;"><i id="sOddsBar" style="width:0%;"></i></div>
+          <table class="pct-table num">
+            <thead>
+              <tr><th>Confidence</th><th>Pulls Needed</th></tr>
+            </thead>
+            <tbody id="sPctBody"></tbody>
+          </table>
+          <div class="simple-avg-box">
+            <span class="simple-avg-label">Average Pulls Required</span>
+            <span class="simple-avg-val num" id="sAvgPasses">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Top-Up Modal -->
+  <div class="modal-backdrop" id="topupModal" aria-hidden="true">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <strong id="tuTitle">Top-Up</strong>
+        <button type="button" class="btn sm" id="closeTopup">Done</button>
+      </div>
+      <div id="tuRows"></div>
+      <div class="pop-foot num" style="margin-top:12px;">
+        <span id="tuTotalPulls">+0 pulls</span>
+        <span id="tuTotalUsd">$0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VERSIONS = ["5.0", "5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "5.8"];
+    const INCOME_BASES = { f2p: 78, express: 97, glory: 105 };
+    const PHASE_SPLIT = { 1: 0.55, 2: 0.45 };
+    const CHAR_RATE = 0.5625; // empirical 50/50 + featured pool rate
+    const LC_RATE = 0.78125;  // empirical 75/25 + featured pool rate
+    const ROADMAP_STARLIGHT_REFUND = 0.075;
+    const STORAGE_KEY = "hsr_warp_planner_state_v1";
+
+    const PROJECTED_LEAKS = {
+      "5.0-1": ["Firefly • Afterflare"],
+      "5.0-2": ["Hearthlorn"],
+      "5.1-1": ["Berta III"],
+      "5.2-1": ["Kafka SP"],
+      "5.2-2": ["Obsidian"],
+      "5.3-1": ["Dan Heng SP"],
+      "5.3-2": ["Xuanquan"],
+      "5.4-1": ["March 7th SP"],
+      "5.5-1": ["Stephen Lloyd", "Castorice SP"],
+      "5.6-1": ["Castorice SP", "Opal", "Durandal"],
+      "5.7-1": ["Terminus"]
+    };
+
+    const SHARD_PACKS = [
+      { id: "p100_b", label: "$99.99 (2x Bonus)", shards: 12960, usd: 99.99 },
+      { id: "p100",   label: "$99.99 (Standard)", shards: 8080,  usd: 99.99 },
+      { id: "p50_b",  label: "$49.99 (2x Bonus)", shards: 6560,  usd: 49.99 },
+      { id: "p50",    label: "$49.99 (Standard)", shards: 3880,  usd: 49.99 },
+      { id: "p30_b",  label: "$29.99 (2x Bonus)", shards: 3960,  usd: 29.99 },
+      { id: "p30",    label: "$29.99 (Standard)", shards: 2240,  usd: 29.99 },
+      { id: "p15_b",  label: "$14.99 (2x Bonus)", shards: 1960,  usd: 14.99 },
+      { id: "p15",    label: "$14.99 (Standard)", shards: 1090,  usd: 14.99 },
+      { id: "p5_b",   label: "$4.99 (2x Bonus)",  shards: 600,   usd: 4.99 },
+      { id: "p5",     label: "$4.99 (Standard)",  shards: 330,   usd: 4.99 },
+      { id: "p1_b",   label: "$0.99 (2x Bonus)",  shards: 120,   usd: 0.99 },
+      { id: "p1",     label: "$0.99 (Standard)",  shards: 60,    usd: 0.99 }
+    ];
+
+    function defaultState() {
+      return {
+        tab: "roadmap",
+        startPulls: 0,
+        startJades: 0,
+        initCharPity: 0,
+        initCharGuar: false,
+        initLcPity: 0,
+        initLcGuar: false,
+        incomeTier: "f2p",
+        customIncomeVal: 80,
+        endgameMode: "slider",
+        endgamePct: 100,
+        egMoc: 12, // 0..12 steps (36 stars max = 900 jade)
+        egPf: 12,  // 0..12 stars (900 jade)
+        egAs: 12,  // 0..12 stars (900 jade)
+        phases: [],
+        simple: {
+          pulls: 160,
+          jades: 0,
+          charPity: 0,
+          charGuar: false,
+          lcPity: 0,
+          lcGuar: false,
+          starlight: 0.075,
+          targets: [
+            { id: "t1", name: "Character 1", charCopies: 1, lcCopies: 1 }
+          ]
+        }
+      };
+    }
+
+    function loadState() {
+      const base = defaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return base;
+        const merged = {
+          ...base,
+          ...parsed,
+          simple: {
+            ...base.simple,
+            ...(parsed.simple && typeof parsed.simple === "object" ? parsed.simple : {})
+          }
+        };
+        if (!Array.isArray(merged.phases)) merged.phases = [];
+        if (!Array.isArray(merged.simple.targets) || merged.simple.targets.length === 0) {
+          merged.simple.targets = base.simple.targets;
+        }
+        return merged;
+      } catch (e) {
+        return base;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota or private mode errors
+      }
+    }
+
+    let state = loadState();
+    let activeTopupPhaseId = null;
+
+    // ---------- Helpers ----------
+    function clamp(val, min, max) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return min;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function setInputIfUnfocused(id, val) {
+      const el = document.getElementById(id);
+      if (el && document.activeElement !== el) el.value = val;
+    }
+
+    function uid(prefix = "id") {
+      return prefix + "_" + Math.random().toString(36).slice(2, 9);
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function getProjectedChars(version, half) {
+      return PROJECTED_LEAKS[`${version}-${half}`] || [];
+    }
+
+    function getPhaseOrder(version, half) {
+      const vi = VERSIONS.indexOf(version);
+      return (vi >= 0 ? vi : 0) * 2 + (Number(half) === 2 ? 1 : 0);
+    }
+
+    function sortPhases() {
+      state.phases.sort((a, b) => getPhaseOrder(a.version, a.half) - getPhaseOrder(b.version, b.half));
+    }
+
+    function getEndgameInfo() {
+      if (state.endgameMode === "custom") {
+        const mocJade = clamp(state.egMoc, 0, 12) * 75;
+        const pfJade = clamp(state.egPf, 0, 12) * 75;
+        const asJade = clamp(state.egAs, 0, 12) * 75;
+        const jade = mocJade + pfJade + asJade;
+        const pulls = Math.round(jade / 160);
+        const pct = Math.round((jade / 2700) * 100);
+        return { jade, pulls, pct };
+      }
+      const pct = clamp(state.endgamePct, 0, 100);
+      const jade = Math.round((2700 * pct) / 100);
+      const pulls = Math.round(jade / 160);
+      return { jade, pulls, pct };
+    }
+
+    function getPatchIncome() {
+      const base = state.incomeTier === "custom"
+        ? clamp(Math.round(Number(state.customIncomeVal) || 0), 0, 5000)
+        : (INCOME_BASES[state.incomeTier] ?? 78);
+      const eg = getEndgameInfo();
+      const total = base + eg.pulls;
+      const p1 = Math.round(total * PHASE_SPLIT[1]);
+      const p2 = total - p1;
+      return { base, eg, total, p1, p2 };
+    }
+
+    function getIncomeForPhaseIndex(phaseIdx, patch) {
+      return (phaseIdx % 2 === 0) ? patch.p1 : patch.p2;
+    }
+
+    function getTopupTotals(topups) {
+      if (!topups || typeof topups !== "object") return { pulls: 0, usd: 0 };
+      let shards = 0;
+      let usd = 0;
+      for (const pack of SHARD_PACKS) {
+        const qty = Math.max(0, Math.floor(Number(topups[pack.id]) || 0));
+        if (qty > 0) {
+          shards += qty * pack.shards;
+          usd += qty * pack.usd;
+        }
+      }
+      return { pulls: Math.floor(shards / 160), usd };
+    }
+
+    // ---------- Probability Engine ----------
+    const pmfCache = new Map();
+
+    function singleFiveStarPmf(isLc, startPity) {
+      const key = `${isLc ? "L" : "C"}_${startPity}`;
+      if (pmfCache.has(key)) return pmfCache.get(key);
+
+      const hard = isLc ? 80 : 90;
+      const soft = isLc ? 66 : 74;
+      const base = isLc ? 0.008 : 0.006;
+      const step = isLc ? 0.07 : 0.06;
+
+      const maxPulls = Math.max(1, hard - startPity);
+      const pmf = new Float64Array(maxPulls + 1);
+      let surv = 1.0;
+
+      for (let k = 1; k <= maxPulls; k++) {
+        const pity = startPity + k;
+        let p = base;
+        if (pity >= hard) p = 1.0;
+        else if (pity >= soft) p = Math.min(1.0, base + (pity - soft + 1) * step);
+        pmf[k] = surv * p;
+        surv *= (1 - p);
+      }
+
+      pmfCache.set(key, pmf);
+      return pmf;
+    }
+
+    function convolve(a, b) {
+      const out = new Float64Array(a.length + b.length - 1);
+      for (let i = 0; i < a.length; i++) {
+        const ai = a[i];
+        if (ai === 0) continue;
+        for (let j = 0; j < b.length; j++) {
+          const bj = b[j];
+          if (bj !== 0) out[i + j] += ai * bj;
+        }
+      }
+      return out;
+    }
+
+    function featuredCopyPmf(isLc, startPity, guaranteed) {
+      const key = `F_${isLc ? "L" : "C"}_${startPity}_${guaranteed ? 1 : 0}`;
+      if (pmfCache.has(key)) return pmfCache.get(key);
+
+      const first = singleFiveStarPmf(isLc, startPity);
+      if (guaranteed) {
+        pmfCache.set(key, first);
+        return first;
+      }
+
+      const rate = isLc ? LC_RATE : CHAR_RATE;
+      const second = singleFiveStarPmf(isLc, 0);
+      const loseThenWin = convolve(first, second);
+      const out = new Float64Array(loseThenWin.length);
+
+      for (let i = 0; i < first.length; i++) out[i] += rate * first[i];
+      for (let i = 0; i < loseThenWin.length; i++) out[i] += (1 - rate) * loseThenWin[i];
+
+      pmfCache.set(key, out);
+      return out;
+    }
+
+    function combinedGoalPmf(charCopies, lcCopies, charPity, charGuar, lcPity, lcGuar) {
+      let pmf = new Float64Array([1]);
+
+      if (charCopies > 0) {
+        pmf = convolve(pmf, featuredCopyPmf(false, clamp(charPity, 0, 89), !!charGuar));
+        if (charCopies > 1) {
+          const freshChar = featuredCopyPmf(false, 0, false);
+          for (let i = 1; i < charCopies; i++) {
+            pmf = convolve(pmf, freshChar);
+          }
+        }
+      }
+
+      if (lcCopies > 0) {
+        pmf = convolve(pmf, featuredCopyPmf(true, clamp(lcPity, 0, 79), !!lcGuar));
+        if (lcCopies > 1) {
+          const freshLc = featuredCopyPmf(true, 0, false);
+          for (let i = 1; i < lcCopies; i++) {
+            pmf = convolve(pmf, freshLc);
+          }
+        }
+      }
+
+      return pmf;
+    }
+
+    function scaleCostPmfForRefund(rawPmf, refundRate) {
+      if (!refundRate || refundRate <= 0) return rawPmf;
+      const factor = 1 - refundRate;
+      const maxNet = Math.ceil((rawPmf.length - 1) * factor);
+      const net = new Float64Array(maxNet + 1);
+      for (let k = 0; k < rawPmf.length; k++) {
+        const p = rawPmf[k];
+        if (p === 0) continue;
+        const netK = Math.round(k * factor);
+        net[netK] += p;
+      }
+      return net;
+    }
+
+    function expectedValue(pmf) {
+      let ev = 0;
+      for (let i = 0; i < pmf.length; i++) ev += i * pmf[i];
+      return ev;
+    }
+
+    function cdfAt(pmf, pulls) {
+      if (pulls < 0) return 0;
+      const limit = Math.min(Math.floor(pulls), pmf.length - 1);
+      let sum = 0;
+      for (let i = 0; i <= limit; i++) sum += pmf[i];
+      return Math.min(1, sum);
+    }
+
+    function percentilePulls(pmf, target) {
+      let sum = 0;
+      for (let i = 0; i < pmf.length; i++) {
+        sum += pmf[i];
+        if (sum >= target - 1e-12) return i;
+      }
+      return pmf.length - 1;
+    }
+
+    function advanceRemainingDist(remDist, addedPulls, costPmf) {
+      let maxRem = -1;
+      for (let b = remDist.length - 1; b >= 0; b--) {
+        if (remDist[b] > 1e-15) {
+          maxRem = b;
+          break;
+        }
+      }
+      if (maxRem < 0) return { nextDist: new Float64Array(1), odds: 0 };
+
+      const shiftedMax = Math.max(0, maxRem + addedPulls);
+      const nextDist = new Float64Array(shiftedMax + 1);
+
+      for (let b = 0; b <= maxRem; b++) {
+        const pb = remDist[b];
+        if (pb <= 1e-15) continue;
+        const avail = b + addedPulls;
+        if (avail < 0) continue;
+        const maxC = Math.min(avail, costPmf.length - 1);
+        for (let c = 0; c <= maxC; c++) {
+          const pc = costPmf[c];
+          if (pc <= 1e-15) continue;
+          nextDist[avail - c] += pb * pc;
+        }
+      }
+
+      let odds = 0;
+      for (let i = 0; i < nextDist.length; i++) odds += nextDist[i];
+      return { nextDist, odds: Math.min(1, odds) };
+    }
+
+    // ---------- Option Builders ----------
+    function buildVersionOptions(selected) {
+      return VERSIONS.map(v => `<option value="${v}" ${v === selected ? "selected" : ""}>${v}</option>`).join("");
+    }
+
+    function buildEidolonOptions(copies) {
+      const opts = [`<option value="0" ${copies === 0 ? "selected" : ""}>No Char</option>`];
+      for (let e = 0; e <= 6; e++) {
+        const c = e + 1;
+        opts.push(`<option value="${c}" ${copies === c ? "selected" : ""}>E${e}</option>`);
+      }
+      return opts.join("");
+    }
+
+    function buildSuperimposeOptions(copies) {
+      const opts = [`<option value="0" ${copies === 0 ? "selected" : ""}>S0</option>`];
+      for (let s = 1; s <= 5; s++) {
+        opts.push(`<option value="${s}" ${copies === s ? "selected" : ""}>S${s}</option>`);
+      }
+      return opts.join("");
+    }
+
+    function buildCharSelectOptions(version, half, mode, currentChar) {
+      const projected = getProjectedChars(version, half);
+      const isCustom = mode === "custom" || projected.length === 0 || !projected.includes(currentChar);
+      const opts = projected.map(name =>
+        `<option value="${escapeAttr(name)}" ${!isCustom && currentChar === name ? "selected" : ""}>${escapeHtml(name)}</option>`
+      );
+      opts.push(`<option value="__custom__" ${isCustom ? "selected" : ""}>Custom...</option>`);
+      return opts.join("");
+    }
+
+    // ---------- Rendering ----------
+    function render() {
+      saveState();
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === state.tab);
+      });
+      document.getElementById("roadmapView").style.display = state.tab === "roadmap" ? "" : "none";
+      document.getElementById("simpleView").style.display = state.tab === "simple" ? "" : "none";
+      const roadmapTip = document.getElementById("roadmapAssumptionsTip");
+      if (roadmapTip) {
+        const isRoadmap = state.tab === "roadmap";
+        roadmapTip.style.display = isRoadmap ? "" : "none";
+        if (!isRoadmap) {
+          roadmapTip.classList.remove("open");
+          const btn = roadmapTip.querySelector(".info-tip-btn");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        }
+      }
+
+      // Sync Account & Income Controls (preserve active input while typing)
+      setInputIfUnfocused("startPulls", state.startPulls);
+      setInputIfUnfocused("startJades", state.startJades);
+      setInputIfUnfocused("initCharPity", state.initCharPity);
+      document.getElementById("initCharGuar").checked = !!state.initCharGuar;
+      setInputIfUnfocused("initLcPity", state.initLcPity);
+      document.getElementById("initLcGuar").checked = !!state.initLcGuar;
+      document.getElementById("incomeTier").value = state.incomeTier;
+      setInputIfUnfocused("customIncomeVal", state.customIncomeVal);
+
+      const isCustomIncome = state.incomeTier === "custom";
+      document.getElementById("customIncomeField").style.display = isCustomIncome ? "" : "none";
+      document.getElementById("incomeControlsRow").classList.toggle("has-custom", isCustomIncome);
+
+      const patch = getPatchIncome();
+      document.getElementById("endgameSlider").value = patch.eg.pct;
+      document.getElementById("endgameSlider").disabled = state.endgameMode === "custom";
+      document.getElementById("egModeSlider").classList.toggle("active", state.endgameMode !== "custom");
+      document.getElementById("egModeCustom").classList.toggle("active", state.endgameMode === "custom");
+      document.getElementById("endgameLabel").textContent = `${patch.eg.pct}% (+${patch.eg.pulls})`;
+      document.getElementById("mocSelect").value = state.egMoc;
+      document.getElementById("pfSelect").value = state.egPf;
+      document.getElementById("asSelect").value = state.egAs;
+      document.getElementById("customEgJade").textContent = `${patch.eg.jade.toLocaleString()} Jade`;
+      document.getElementById("customEgPulls").textContent = `+${patch.eg.pulls} pulls / patch`;
+      document.getElementById("effectivePatchSummary").textContent = `${patch.total}/patch`;
+
+      renderRoadmapTable(patch);
+      renderSimple();
+    }
+
+    function renderRoadmapTable(patch) {
+      const tbody = document.getElementById("roadmapBody");
+      if (state.phases.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" style="text-align:center;color:var(--muted);padding:26px 12px;">
+              No phases planned yet. Click <strong>+ Add Phase</strong> below to start.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const initPulls = clamp(Math.floor(Number(state.startPulls) || 0), 0, 50000)
+        + Math.floor(clamp(Number(state.startJades) || 0, 0, 8000000) / 160);
+
+      let runningAvgPulls = initPulls;
+      let remDist = new Float64Array(initPulls + 1);
+      remDist[initPulls] = 1.0;
+
+      let prevPhaseIdx = -1;
+      let usedCharInit = false;
+      let usedLcInit = false;
+
+      const rowsHtml = state.phases.map(ph => {
+        const phaseIdx = getPhaseOrder(ph.version, ph.half);
+        let skippedIncome = 0;
+        let phaseIncome = 0;
+
+        if (prevPhaseIdx === -1) {
+          for (let idx = 0; idx < phaseIdx; idx++) {
+            skippedIncome += getIncomeForPhaseIndex(idx, patch);
+          }
+          phaseIncome = getIncomeForPhaseIndex(phaseIdx, patch);
+        } else if (phaseIdx > prevPhaseIdx) {
+          for (let idx = prevPhaseIdx + 1; idx < phaseIdx; idx++) {
+            skippedIncome += getIncomeForPhaseIndex(idx, patch);
+          }
+          phaseIncome = getIncomeForPhaseIndex(phaseIdx, patch);
+        } else {
+          // Same phase as previous row: do not double-count phase income
+          skippedIncome = 0;
+          phaseIncome = 0;
+        }
+        prevPhaseIdx = phaseIdx;
+
+        const charCopies = clamp(ph.charCopies, 0, 7);
+        const lcCopies = clamp(ph.lcCopies, 0, 5);
+        const tu = getTopupTotals(ph.topups);
+
+        const rowCharPity = (!usedCharInit && charCopies > 0) ? clamp(state.initCharPity, 0, 89) : 0;
+        const rowCharGuar = (!usedCharInit && charCopies > 0) ? !!state.initCharGuar : false;
+        const rowLcPity = (!usedLcInit && lcCopies > 0) ? clamp(state.initLcPity, 0, 79) : 0;
+        const rowLcGuar = (!usedLcInit && lcCopies > 0) ? !!state.initLcGuar : false;
+
+        if (charCopies > 0) usedCharInit = true;
+        if (lcCopies > 0) usedLcInit = true;
+
+        const rawPmf = combinedGoalPmf(charCopies, lcCopies, rowCharPity, rowCharGuar, rowLcPity, rowLcGuar);
+        const netPmf = scaleCostPmfForRefund(rawPmf, ROADMAP_STARLIGHT_REFUND);
+        const avgCost = Math.round(expectedValue(netPmf));
+
+        const startDisplay = Math.round(runningAvgPulls + skippedIncome);
+        runningAvgPulls = startDisplay + phaseIncome + tu.pulls - avgCost;
+
+        const addedThisRow = skippedIncome + phaseIncome + tu.pulls;
+        const step = advanceRemainingDist(remDist, addedThisRow, netPmf);
+        remDist = step.nextDist;
+        const oddsPct = step.odds * 100;
+        const oddsText = oddsPct >= 99.95 ? "100%" : (oddsPct < 0.05 && oddsPct > 0 ? "<0.1%" : `${oddsPct.toFixed(1)}%`);
+
+        const projected = getProjectedChars(ph.version, ph.half);
+        const isCustomChar = ph.characterMode === "custom" || projected.length === 0 || !projected.includes(ph.character);
+
+        return `
+          <tr>
+            <td style="white-space:nowrap;">
+              <div style="display:inline-flex;align-items:center;gap:4px;">
+                <select class="goal-select num" data-phase-ver="${ph.id}" aria-label="Patch Version">
+                  ${buildVersionOptions(ph.version)}
+                </select>
+                <select class="goal-select num" data-phase-half="${ph.id}" aria-label="Patch Half">
+                  <option value="1" ${Number(ph.half) === 1 ? "selected" : ""}>P1</option>
+                  <option value="2" ${Number(ph.half) === 2 ? "selected" : ""}>P2</option>
+                </select>
+              </div>
+            </td>
+            <td>
+              ${isCustomChar
+                ? `<input class="cell-input" style="width:154px;" data-char="${ph.id}" value="${escapeAttr(ph.character)}" placeholder="Custom name" />`
+                : `<select class="goal-select" data-char-select="${ph.id}" style="width:154px;">
+                    ${buildCharSelectOptions(ph.version, ph.half, ph.characterMode, ph.character)}
+                  </select>`}
+            </td>
+            <td>
+              <select class="goal-select" data-eidolon="${ph.id}">
+                ${buildEidolonOptions(charCopies)}
+              </select>
+            </td>
+            <td>
+              <select class="goal-select" data-superimpose="${ph.id}">
+                ${buildSuperimposeOptions(lcCopies)}
+              </select>
+            </td>
+            <td class="num">
+              <div class="${startDisplay < 0 ? "neg" : ""}">${startDisplay}</div>
+              ${skippedIncome > 0 ? `<div style="font-size:10px;color:var(--muted);">+${skippedIncome} saved</div>` : ""}
+            </td>
+            <td class="num">+${phaseIncome}</td>
+            <td class="num">
+              <div style="display:inline-flex;align-items:center;gap:4px;">
+                <button type="button" class="btn sm" data-topup="${ph.id}">
+                  ${tu.pulls > 0 ? `+${tu.pulls} pulls` : "+ Top-Up"}
+                </button>
+                ${tu.pulls > 0
+                  ? `<button type="button" class="btn danger-ghost sm" data-clear-topup="${ph.id}" title="Clear top-up" style="padding:4px 6px;">&times;</button>`
+                  : ""}
+              </div>
+            </td>
+            <td class="num">${avgCost}</td>
+            <td class="num">
+              <div>${oddsText}</div>
+              <div class="odds-bar"><i style="width:${Math.min(100, Math.max(0, oddsPct)).toFixed(1)}%;"></i></div>
+            </td>
+            <td style="text-align:right;">
+              <button type="button" class="btn danger-ghost sm" data-del="${ph.id}" title="Delete phase">&times;</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.innerHTML = rowsHtml;
+    }
+
+    function renderSimple() {
+      const s = state.simple;
+      setInputIfUnfocused("sPulls", s.pulls);
+      setInputIfUnfocused("sJades", s.jades);
+      setInputIfUnfocused("sCharPity", s.charPity);
+      document.getElementById("sCharGuar").checked = !!s.charGuar;
+      setInputIfUnfocused("sLcPity", s.lcPity);
+      document.getElementById("sLcGuar").checked = !!s.lcGuar;
+      document.getElementById("sStarlight").value = String(s.starlight);
+
+      const listEl = document.getElementById("simpleTargetsList");
+      listEl.innerHTML = s.targets.map((t, idx) => `
+        <div class="simple-target-row">
+          <input class="control" style="height:32px;" data-st-name="${t.id}" value="${escapeAttr(t.name)}" placeholder="Character ${idx + 1}" />
+          <select class="control" style="height:32px;" data-st-char="${t.id}">
+            ${buildEidolonOptions(clamp(t.charCopies, 0, 7))}
+          </select>
+          <select class="control" style="height:32px;" data-st-lc="${t.id}">
+            ${buildSuperimposeOptions(clamp(t.lcCopies, 0, 5))}
+          </select>
+          <button type="button" class="btn danger-ghost sm" data-st-del="${t.id}" ${s.targets.length <= 1 ? "disabled style=\"opacity:0.35;cursor:not-allowed;\"" : ""} title="Remove character">&times;</button>
+        </div>
+      `).join("");
+
+      let totalChars = 0;
+      let totalLcs = 0;
+      for (const t of s.targets) {
+        totalChars += clamp(t.charCopies, 0, 7);
+        totalLcs += clamp(t.lcCopies, 0, 5);
+      }
+
+      document.getElementById("simpleTargetsSummary").textContent = `${totalChars} char, ${totalLcs} LC`;
+
+      const totalPulls = clamp(Math.floor(Number(s.pulls) || 0), 0, 50000)
+        + Math.floor(clamp(Number(s.jades) || 0, 0, 8000000) / 160);
+      const refund = clamp(s.starlight, 0, 0.25);
+
+      const rawPmf = combinedGoalPmf(
+        totalChars,
+        totalLcs,
+        clamp(s.charPity, 0, 89),
+        !!s.charGuar,
+        clamp(s.lcPity, 0, 79),
+        !!s.lcGuar
+      );
+      const netPmf = scaleCostPmfForRefund(rawPmf, refund);
+
+      const odds = cdfAt(netPmf, totalPulls) * 100;
+      const oddsText = odds >= 99.95 ? "100%" : (odds < 0.05 && odds > 0 ? "<0.1%" : `${odds.toFixed(1)}%`);
+      document.getElementById("sOdds").textContent = oddsText;
+      document.getElementById("sOddsBar").style.width = `${Math.min(100, Math.max(0, odds)).toFixed(1)}%`;
+
+      const pcts = [
+        { label: "50%", p: 0.50 },
+        { label: "75%", p: 0.75 },
+        { label: "90%", p: 0.90 },
+        { label: "99%", p: 0.99 },
+        { label: "100% (Worst Case)", p: 1.0 }
+      ];
+      document.getElementById("sPctBody").innerHTML = pcts.map(row => `
+        <tr>
+          <td>${row.label}</td>
+          <td>${percentilePulls(netPmf, row.p)} pulls</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("sAvgPasses").textContent = `${Math.round(expectedValue(netPmf))} pulls`;
+    }
+
+    // ---------- Top-Up Modal ----------
+    function openTopup(phaseId) {
+      const ph = state.phases.find(p => p.id === phaseId);
+      if (!ph) return;
+      activeTopupPhaseId = phaseId;
+      if (!ph.topups || typeof ph.topups !== "object") ph.topups = {};
+      document.getElementById("tuTitle").textContent = `Top-Up · ${ph.version} P${ph.half}`;
+      renderTopupModal();
+      const modal = document.getElementById("topupModal");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function renderTopupModal() {
+      const ph = state.phases.find(p => p.id === activeTopupPhaseId);
+      if (!ph) return;
+      const rowsEl = document.getElementById("tuRows");
+      rowsEl.innerHTML = SHARD_PACKS.map(pack => {
+        const qty = Math.max(0, Math.floor(Number(ph.topups[pack.id]) || 0));
+        const pulls = (pack.shards / 160).toFixed(1).replace(/\.0$/, "");
+        return `
+          <div class="pop-row" style="margin-bottom:7px;">
+            <div>
+              <div>${pack.label}</div>
+              <div style="font-size:11px;color:var(--muted);">${pack.shards.toLocaleString()} shards (${pulls} pulls)</div>
+            </div>
+            <div class="stepper num">
+              <button type="button" data-tu-dec="${pack.id}">-</button>
+              <span style="min-width:22px;text-align:center;">${qty}</span>
+              <button type="button" data-tu-inc="${pack.id}">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const totals = getTopupTotals(ph.topups);
+      document.getElementById("tuTotalPulls").textContent = `+${totals.pulls} pulls`;
+      document.getElementById("tuTotalUsd").textContent = `$${totals.usd.toFixed(2)}`;
+    }
+
+    function closeTopupModal() {
+      activeTopupPhaseId = null;
+      const modal = document.getElementById("topupModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    // ---------- Add Phase Popover Sync ----------
+    function syncNewPhaseCharControls() {
+      const ver = document.getElementById("newPhaseVer").value;
+      const half = Number(document.getElementById("newPhaseHalf").value);
+      const projected = getProjectedChars(ver, half);
+      const selRow = document.getElementById("newPhaseCharSelectRow");
+      const sel = document.getElementById("newPhaseCharSelect");
+      const customRow = document.getElementById("newPhaseCustomRow");
+      const customInput = document.getElementById("newPhaseChar");
+
+      if (projected.length === 0) {
+        selRow.style.display = "none";
+        customRow.style.display = "flex";
+        customInput.value = "";
+      } else {
+        selRow.style.display = "flex";
+        sel.innerHTML = projected.map(name => `<option value="${escapeAttr(name)}">${escapeHtml(name)}</option>`).join("")
+          + `<option value="__custom__">Custom...</option>`;
+        sel.value = projected[0];
+        customRow.style.display = "none";
+        customInput.value = "";
+      }
+    }
+
+    // ---------- Init & Events ----------
+    function initSelects() {
+      // Endgame selects
+      const mocSel = document.getElementById("mocSelect");
+      const pfSel = document.getElementById("pfSelect");
+      const asSel = document.getElementById("asSelect");
+
+      mocSel.innerHTML = Array.from({ length: 13 }, (_, i) =>
+        `<option value="${i}">${i * 3} / 36★ (${i * 75} Jade)</option>`
+      ).join("");
+      pfSel.innerHTML = Array.from({ length: 13 }, (_, i) =>
+        `<option value="${i}">${i} / 12★ (${i * 75} Jade)</option>`
+      ).join("");
+      asSel.innerHTML = Array.from({ length: 13 }, (_, i) =>
+        `<option value="${i}">${i} / 12★ (${i * 75} Jade)</option>`
+      ).join("");
+
+      // Add Phase version select
+      const verSel = document.getElementById("newPhaseVer");
+      verSel.innerHTML = buildVersionOptions("5.0");
+      syncNewPhaseCharControls();
+    }
+
+    function bindNumericInput(id, min, max, setter) {
+      const el = document.getElementById(id);
+      el.addEventListener("input", e => {
+        setter(clamp(Math.floor(Number(e.target.value) || 0), min, max));
+        render();
+      });
+      el.addEventListener("blur", e => {
+        const clamped = clamp(Math.floor(Number(e.target.value) || 0), min, max);
+        setter(clamped);
+        e.target.value = clamped;
+        render();
+      });
+    }
+
+    function bindEvents() {
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.tab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      // Account inputs
+      bindNumericInput("startPulls", 0, 50000, v => { state.startPulls = v; });
+      bindNumericInput("startJades", 0, 8000000, v => { state.startJades = v; });
+      bindNumericInput("initCharPity", 0, 89, v => { state.initCharPity = v; });
+      document.getElementById("initCharGuar").addEventListener("change", e => {
+        state.initCharGuar = e.target.checked;
+        render();
+      });
+      bindNumericInput("initLcPity", 0, 79, v => { state.initLcPity = v; });
+      document.getElementById("initLcGuar").addEventListener("change", e => {
+        state.initLcGuar = e.target.checked;
+        render();
+      });
+
+      // Income controls
+      document.getElementById("incomeTier").addEventListener("change", e => {
+        state.incomeTier = e.target.value;
+        render();
+      });
+      bindNumericInput("customIncomeVal", 0, 5000, v => { state.customIncomeVal = v; });
+
+      // Endgame slider & custom popover
+      const egPop = document.getElementById("endgamePopover");
+      const addPop = document.getElementById("addPhasePopover");
+
+      function closeAllInfoTips() {
+        document.querySelectorAll(".info-tip.open").forEach(tip => {
+          tip.classList.remove("open");
+          const btn = tip.querySelector(".info-tip-btn");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        });
+      }
+
+      document.querySelectorAll(".info-tip").forEach(tip => {
+        const btn = tip.querySelector(".info-tip-btn");
+        const card = tip.querySelector(".info-tip-card");
+        const closeBtn = tip.querySelector(".info-tip-close");
+
+        if (btn) {
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            const willOpen = !tip.classList.contains("open");
+            closeAllInfoTips();
+            egPop.style.display = "none";
+            addPop.style.display = "none";
+            if (willOpen) {
+              tip.classList.add("open");
+              btn.setAttribute("aria-expanded", "true");
+            }
+          });
+        }
+
+        if (card) {
+          card.addEventListener("click", e => e.stopPropagation());
+        }
+
+        if (closeBtn) {
+          closeBtn.addEventListener("click", e => {
+            e.stopPropagation();
+            closeAllInfoTips();
+          });
+        }
+      });
+
+      document.getElementById("endgameSlider").addEventListener("input", e => {
+        state.endgameMode = "slider";
+        state.endgamePct = clamp(e.target.value, 0, 100);
+        render();
+      });
+      document.getElementById("egModeSlider").addEventListener("click", e => {
+        e.stopPropagation();
+        state.endgameMode = "slider";
+        egPop.style.display = "none";
+        render();
+      });
+      document.getElementById("egModeCustom").addEventListener("click", e => {
+        e.stopPropagation();
+        closeAllInfoTips();
+        state.endgameMode = "custom";
+        egPop.style.display = egPop.style.display === "block" ? "none" : "block";
+        render();
+      });
+      document.getElementById("closeEndgamePop").addEventListener("click", e => {
+        e.stopPropagation();
+        egPop.style.display = "none";
+      });
+      egPop.addEventListener("click", e => e.stopPropagation());
+
+      document.getElementById("mocSelect").addEventListener("change", e => {
+        state.egMoc = clamp(e.target.value, 0, 12);
+        render();
+      });
+      document.getElementById("pfSelect").addEventListener("change", e => {
+        state.egPf = clamp(e.target.value, 0, 12);
+        render();
+      });
+      document.getElementById("asSelect").addEventListener("change", e => {
+        state.egAs = clamp(e.target.value, 0, 12);
+        render();
+      });
+
+      // Add Phase popover
+      document.getElementById("openAddPhaseBtn").addEventListener("click", e => {
+        e.stopPropagation();
+        closeAllInfoTips();
+        const isOpen = addPop.style.display === "block";
+        if (!isOpen) {
+          document.getElementById("newPhaseVer").value = "5.0";
+          document.getElementById("newPhaseHalf").value = "1";
+          syncNewPhaseCharControls();
+          addPop.style.display = "block";
+        } else {
+          addPop.style.display = "none";
+        }
+      });
+      addPop.addEventListener("click", e => e.stopPropagation());
+
+      document.getElementById("newPhaseVer").addEventListener("change", syncNewPhaseCharControls);
+      document.getElementById("newPhaseHalf").addEventListener("change", syncNewPhaseCharControls);
+      document.getElementById("newPhaseCharSelect").addEventListener("change", e => {
+        const isCustom = e.target.value === "__custom__";
+        document.getElementById("newPhaseCustomRow").style.display = isCustom ? "flex" : "none";
+        if (isCustom) document.getElementById("newPhaseChar").focus();
+      });
+      document.getElementById("newPhaseChar").addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          document.getElementById("confirmAddPhase").click();
+        }
+      });
+      document.getElementById("cancelAddPhase").addEventListener("click", () => {
+        addPop.style.display = "none";
+      });
+      document.getElementById("confirmAddPhase").addEventListener("click", () => {
+        const version = document.getElementById("newPhaseVer").value;
+        const half = Number(document.getElementById("newPhaseHalf").value) === 2 ? 2 : 1;
+        const projected = getProjectedChars(version, half);
+        let character = "";
+        let characterMode = "custom";
+
+        if (projected.length > 0) {
+          const selVal = document.getElementById("newPhaseCharSelect").value;
+          if (selVal === "__custom__") {
+            character = document.getElementById("newPhaseChar").value.trim();
+            characterMode = "custom";
+          } else {
+            character = selVal;
+            characterMode = "projected";
+          }
+        } else {
+          character = document.getElementById("newPhaseChar").value.trim();
+          characterMode = "custom";
+        }
+
+        state.phases.push({
+          id: uid("ph"),
+          version,
+          half,
+          character,
+          characterMode,
+          charCopies: characterMode === "custom" ? 0 : 1,
+          lcCopies: 0,
+          topups: {}
+        });
+        sortPhases();
+        addPop.style.display = "none";
+        render();
+      });
+
+      // Roadmap table delegation
+      const tbody = document.getElementById("roadmapBody");
+      tbody.addEventListener("change", e => {
+        const verId = e.target.dataset.phaseVer;
+        if (verId) {
+          const ph = state.phases.find(p => p.id === verId);
+          if (ph) {
+            ph.version = e.target.value;
+            if (ph.characterMode !== "custom" || !ph.character.trim()) {
+              const nextProj = getProjectedChars(ph.version, ph.half);
+              if (nextProj.length > 0) {
+                ph.character = nextProj[0];
+                ph.characterMode = "projected";
+              } else {
+                ph.character = "";
+                ph.characterMode = "custom";
+              }
+            }
+            sortPhases();
+            render();
+          }
+          return;
+        }
+
+        const halfId = e.target.dataset.phaseHalf;
+        if (halfId) {
+          const ph = state.phases.find(p => p.id === halfId);
+          if (ph) {
+            ph.half = Number(e.target.value) === 2 ? 2 : 1;
+            if (ph.characterMode !== "custom" || !ph.character.trim()) {
+              const nextProj = getProjectedChars(ph.version, ph.half);
+              if (nextProj.length > 0) {
+                ph.character = nextProj[0];
+                ph.characterMode = "projected";
+              } else {
+                ph.character = "";
+                ph.characterMode = "custom";
+              }
+            }
+            sortPhases();
+            render();
+          }
+          return;
+        }
+
+        const charSelId = e.target.dataset.charSelect;
+        if (charSelId) {
+          const ph = state.phases.find(p => p.id === charSelId);
+          if (ph) {
+            if (e.target.value === "__custom__") {
+              ph.characterMode = "custom";
+              ph.character = "";
+              ph.charCopies = 0;
+            } else {
+              ph.characterMode = "projected";
+              ph.character = e.target.value;
+            }
+            render();
+            if (ph.characterMode === "custom") {
+              const inp = tbody.querySelector(`input[data-char="${ph.id}"]`);
+              if (inp) inp.focus();
+            }
+          }
+          return;
+        }
+
+        const eidId = e.target.dataset.eidolon;
+        if (eidId) {
+          const ph = state.phases.find(p => p.id === eidId);
+          if (ph) {
+            ph.charCopies = clamp(e.target.value, 0, 7);
+            render();
+          }
+          return;
+        }
+
+        const lcId = e.target.dataset.superimpose;
+        if (lcId) {
+          const ph = state.phases.find(p => p.id === lcId);
+          if (ph) {
+            ph.lcCopies = clamp(e.target.value, 0, 5);
+            render();
+          }
+        }
+      });
+
+      tbody.addEventListener("input", e => {
+        const charId = e.target.dataset.char;
+        if (charId) {
+          const ph = state.phases.find(p => p.id === charId);
+          if (ph) {
+            ph.character = e.target.value;
+            ph.characterMode = "custom";
+            saveState();
+          }
+        }
+      });
+
+      tbody.addEventListener("click", e => {
+        const tuBtn = e.target.closest("[data-topup]");
+        if (tuBtn) {
+          openTopup(tuBtn.dataset.topup);
+          return;
+        }
+
+        const clearTuBtn = e.target.closest("[data-clear-topup]");
+        if (clearTuBtn) {
+          const ph = state.phases.find(p => p.id === clearTuBtn.dataset.clearTopup);
+          if (ph) {
+            ph.topups = {};
+            render();
+          }
+          return;
+        }
+
+        const delBtn = e.target.closest("[data-del]");
+        if (delBtn) {
+          state.phases = state.phases.filter(p => p.id !== delBtn.dataset.del);
+          render();
+        }
+      });
+
+      // Top-Up Modal events
+      document.getElementById("tuRows").addEventListener("click", e => {
+        const ph = state.phases.find(p => p.id === activeTopupPhaseId);
+        if (!ph) return;
+        const inc = e.target.dataset.tuInc;
+        const dec = e.target.dataset.tuDec;
+        if (inc) {
+          ph.topups[inc] = Math.max(0, Math.floor(Number(ph.topups[inc]) || 0)) + 1;
+          renderTopupModal();
+          render();
+        } else if (dec) {
+          ph.topups[dec] = Math.max(0, Math.floor(Number(ph.topups[dec]) || 0) - 1);
+          renderTopupModal();
+          render();
+        }
+      });
+      document.getElementById("closeTopup").addEventListener("click", closeTopupModal);
+      document.getElementById("topupModal").addEventListener("click", e => {
+        if (e.target.id === "topupModal") closeTopupModal();
+      });
+
+      // Simple Calculator events
+      bindNumericInput("sPulls", 0, 50000, v => { state.simple.pulls = v; });
+      bindNumericInput("sJades", 0, 8000000, v => { state.simple.jades = v; });
+      bindNumericInput("sCharPity", 0, 89, v => { state.simple.charPity = v; });
+      document.getElementById("sCharGuar").addEventListener("change", e => {
+        state.simple.charGuar = e.target.checked;
+        render();
+      });
+      bindNumericInput("sLcPity", 0, 79, v => { state.simple.lcPity = v; });
+      document.getElementById("sLcGuar").addEventListener("change", e => {
+        state.simple.lcGuar = e.target.checked;
+        render();
+      });
+      document.getElementById("sStarlight").addEventListener("change", e => {
+        state.simple.starlight = clamp(e.target.value, 0, 0.25);
+        render();
+      });
+
+      document.getElementById("addSimpleCharBtn").addEventListener("click", () => {
+        const n = state.simple.targets.length + 1;
+        state.simple.targets.push({ id: uid("st"), name: `Character ${n}`, charCopies: 1, lcCopies: 0 });
+        render();
+      });
+
+      const simpleList = document.getElementById("simpleTargetsList");
+      simpleList.addEventListener("input", e => {
+        const id = e.target.dataset.stName;
+        if (id) {
+          const t = state.simple.targets.find(x => x.id === id);
+          if (t) {
+            t.name = e.target.value;
+            saveState();
+          }
+        }
+      });
+      simpleList.addEventListener("change", e => {
+        const charId = e.target.dataset.stChar;
+        if (charId) {
+          const t = state.simple.targets.find(x => x.id === charId);
+          if (t) {
+            t.charCopies = clamp(e.target.value, 0, 7);
+            render();
+          }
+          return;
+        }
+        const lcId = e.target.dataset.stLc;
+        if (lcId) {
+          const t = state.simple.targets.find(x => x.id === lcId);
+          if (t) {
+            t.lcCopies = clamp(e.target.value, 0, 5);
+            render();
+          }
+        }
+      });
+      simpleList.addEventListener("click", e => {
+        const delBtn = e.target.closest("[data-st-del]");
+        if (delBtn && state.simple.targets.length > 1) {
+          state.simple.targets = state.simple.targets.filter(x => x.id !== delBtn.dataset.stDel);
+          render();
+        }
+      });
+
+      // Global click to close popovers
+      document.addEventListener("click", () => {
+        egPop.style.display = "none";
+        addPop.style.display = "none";
+        closeAllInfoTips();
+      });
+
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") {
+          egPop.style.display = "none";
+          addPop.style.display = "none";
+          closeAllInfoTips();
+          closeTopupModal();
+        }
+      });
+    }
+
+    initSelects();
+    bindEvents();
+    render();
+  </script>
+</body>
+</html>
