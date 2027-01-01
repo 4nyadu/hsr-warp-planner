@@ -918,16 +918,10 @@
       bottom: calc(100% + 8px);
       left: 0;
       right: auto;
-      width: 440px;
-      max-height: 320px;
+      width: 420px;
+      max-width: calc(100vw - 32px);
+      max-height: 360px;
       overflow-y: auto;
-    }
-
-    @media (max-width: 580px) {
-      .info-tip-card.leaks-card {
-        left: -108px;
-        width: min(360px, calc(100vw - 24px));
-      }
     }
 
     .leaks-table {
@@ -1104,11 +1098,11 @@
         <div class="table-footer">
           <div style="display:flex;align-items:center;gap:8px;">
             <button type="button" class="btn primary" id="openAddPhaseBtn">+ Add Phase</button>
-            <div class="info-tip">
-              <button type="button" class="info-tip-btn" aria-label="5.X Projected Characters Reference" aria-expanded="false">?</button>
-              <div class="info-tip-card leaks-card" role="dialog" aria-label="5.X Projected Characters">
+            <div class="info-tip" id="leaksTip">
+              <button type="button" class="info-tip-btn" aria-label="4.8 & 5.X Characters Reference" aria-expanded="false">?</button>
+              <div class="info-tip-card leaks-card" role="dialog" aria-label="4.8 & 5.X Characters">
                 <div class="info-tip-head">
-                  <span>5.X Projected Characters</span>
+                  <span>4.8 &amp; 5.X Characters</span>
                   <button type="button" class="info-tip-close" aria-label="Close">&times;</button>
                 </div>
                 <table class="leaks-table">
@@ -1254,7 +1248,7 @@
   </div>
 
   <script>
-    const VERSIONS = ["5.0", "5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "5.8"];
+    const VERSIONS = ["4.8", "5.0", "5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "5.8"];
     const INCOME_BASES = { f2p: 78, express: 97, glory: 105 };
     const PHASE_SPLIT = { 1: 0.55, 2: 0.45 };
     const CHAR_RATE = 0.5625; // empirical 50/50 + featured pool rate
@@ -1263,6 +1257,8 @@
     const STORAGE_KEY = "hsr_warp_planner_state_v1";
 
     const PROJECTED_LEAKS = {
+      "4.8-1": ["Ellen", "Astra Yao", "Robin • Summeretto"],
+      "4.8-2": ["Ellen", "Astra Yao", "Aventurine • Waveflair"],
       "5.0-1": ["Firefly • Afterflare"],
       "5.0-2": ["Hearthlorn"],
       "5.1-1": ["Berta III"],
@@ -1359,10 +1355,10 @@
     let state = loadState();
     let activeTopupPhaseId = null;
     let addPhaseState = {
-      version: "5.0",
+      version: "4.8",
       half: 1,
       characterMode: "projected",
-      character: "Firefly • Afterflare"
+      character: "Ellen"
     };
 
     // ---------- Helpers ----------
@@ -2024,7 +2020,7 @@
     }
 
     function openAddPhaseModal() {
-      selectAddPhaseSlot("5.0", 1);
+      selectAddPhaseSlot("4.8", 1);
       renderAddPhaseModal();
       const modal = document.getElementById("addPhaseModal");
       modal.classList.add("open");
@@ -2037,597 +2033,594 @@
       modal.setAttribute("aria-hidden", "true");
     }
 
-    function renderAddPhaseModal(focusCustom = false) {
+    function renderAddPhaseModal() {
       const verGrid = document.getElementById("apVerGrid");
-      const halfGrid = document.getElementById("apHalfGrid");
-      const charGrid = document.getElementById("apCharGrid");
-      const charHint = document.getElementById("apCharHint");
-      const customWrap = document.getElementById("apCustomWrap");
-      const customInput = document.getElementById("newPhaseChar");
-
       verGrid.innerHTML = VERSIONS.map(v => `
         <button type="button" class="ap-choice ${addPhaseState.version === v ? "active" : ""}" data-ap-ver="${v}">${v}</button>
       `).join("");
 
+      const halfGrid = document.getElementById("apHalfGrid");
       halfGrid.innerHTML = [1, 2].map(h => `
         <button type="button" class="ap-choice ${addPhaseState.half === h ? "active" : ""}" data-ap-half="${h}">Phase ${h}</button>
       `).join("");
 
       const projected = getProjectedChars(addPhaseState.version, addPhaseState.half);
-      const isCustom = addPhaseState.characterMode === "custom" || projected.length === 0;
+      const charGrid = document.getElementById("apCharGrid");
+      const charHint = document.getElementById("apCharHint");
+      const customWrap = document.getElementById("apCustomWrap");
+      const customInput = document.getElementById("newPhaseChar");
 
-      if (projected.length === 0) {
-        charHint.textContent = "No projected character — enter custom name";
-        charGrid.innerHTML = `
-          <button type="button" class="ap-choice active" data-ap-char="__custom__">Custom</button>
-        `;
-      } else {
+      if (projected.length > 0) {
         charHint.textContent = "Projected character or custom";
-        charGrid.innerHTML = projected.map(name => `
-          <button type="button" class="ap-choice ${!isCustom && addPhaseState.character === name ? "active" : ""}" data-ap-char="${escapeAttr(name)}">${escapeHtml(name)}</button>
-        `).join("") + `
-          <button type="button" class="ap-choice ${isCustom ? "active" : ""}" data-ap-char="__custom__">Custom</button>
-        `;
+        charGrid.innerHTML = [
+          ...projected.map(name => `
+            <button type="button" class="ap-choice ${addPhaseState.characterMode === "projected" && addPhaseState.character === name ? "active" : ""}" data-ap-char="${escapeAttr(name)}">${escapeHtml(name)}</button>
+          `),
+          `<button type="button" class="ap-choice ${addPhaseState.characterMode === "custom" ? "active" : ""}" data-ap-char="__custom__">Custom</button>`
+        ].join("");
+      } else {
+        charHint.textContent = "No projected character for this phase";
+        charGrid.innerHTML = `<button type="button" class="ap-choice active" data-ap-char="__custom__">Custom</button>`;
+        addPhaseState.characterMode = "custom";
       }
 
-      customWrap.style.display = isCustom ? "" : "none";
-      if (isCustom) {
-        if (document.activeElement !== customInput) {
-          customInput.value = addPhaseState.character;
-        }
-        if (focusCustom) customInput.focus();
-      } else {
-        customInput.value = "";
+      const showCustom = addPhaseState.characterMode === "custom";
+      customWrap.style.display = showCustom ? "" : "none";
+      if (showCustom && document.activeElement !== customInput) {
+        customInput.value = addPhaseState.character || "";
       }
     }
 
     function confirmAddPhase() {
-      const isCustom = addPhaseState.characterMode === "custom";
-      const character = isCustom
-        ? document.getElementById("newPhaseChar").value.trim()
+      const projected = getProjectedChars(addPhaseState.version, addPhaseState.half);
+      const isCustom = addPhaseState.characterMode === "custom" || projected.length === 0;
+      const charName = isCustom
+        ? (document.getElementById("newPhaseChar").value || "").trim()
         : addPhaseState.character;
 
       state.phases.push({
         id: uid("ph"),
         version: addPhaseState.version,
         half: addPhaseState.half,
-        character,
         characterMode: isCustom ? "custom" : "projected",
-        charCopies: isCustom ? 0 : 1,
-        lcCopies: 0,
+        character: charName,
+        charCopies: 1,
+        lcCopies: 1,
         topups: {}
       });
+
       sortPhases();
       closeAddPhaseModal();
       render();
     }
 
-    // ---------- Init & Events ----------
-    function initSelects() {
-      // Endgame selects
-      const mocSel = document.getElementById("mocSelect");
-      const pfSel = document.getElementById("pfSelect");
-      const asSel = document.getElementById("asSelect");
-
-      mocSel.innerHTML = Array.from({ length: 13 }, (_, i) =>
-        `<option value="${i}">${i * 3} / 36★ (${i * 75} Jade)</option>`
-      ).join("");
-      pfSel.innerHTML = Array.from({ length: 13 }, (_, i) =>
-        `<option value="${i}">${i} / 12★ (${i * 75} Jade)</option>`
-      ).join("");
-      asSel.innerHTML = Array.from({ length: 13 }, (_, i) =>
-        `<option value="${i}">${i} / 12★ (${i * 75} Jade)</option>`
-      ).join("");
-
-      renderLeaksTable();
-    }
-
     function renderLeaksTable() {
       const tbody = document.getElementById("leaksTableBody");
       if (!tbody) return;
-      const leakVersions = ["5.0", "5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7"];
-      const renderSlot = (chars) => {
-        if (!chars || chars.length === 0) return "<strong>TBA</strong>";
-        return chars.map(name => `<strong>${escapeHtml(name)}</strong>`).join(" / ");
-      };
-      tbody.innerHTML = leakVersions.map(v => `
-        <tr>
-          <td class="num"><strong>${v}</strong></td>
-          <td>${renderSlot(getProjectedChars(v, 1))}</td>
-          <td>${renderSlot(getProjectedChars(v, 2))}</td>
-        </tr>
-      `).join("");
+      tbody.innerHTML = VERSIONS.map(v => {
+        const p1 = getProjectedChars(v, 1);
+        const p2 = getProjectedChars(v, 2);
+        return `
+          <tr>
+            <td class="num"><strong>${v}</strong></td>
+            <td>${p1.length ? p1.map(escapeHtml).join(" / ") : '<span style="color:var(--dim);">TBA</span>'}</td>
+            <td>${p2.length ? p2.map(escapeHtml).join(" / ") : '<span style="color:var(--dim);">TBA</span>'}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    function bindNumericInput(id, min, max, setter) {
-      const el = document.getElementById(id);
-      el.addEventListener("input", e => {
-        setter(clamp(Math.floor(Number(e.target.value) || 0), min, max));
-        render();
-      });
-      el.addEventListener("blur", e => {
-        const clamped = clamp(Math.floor(Number(e.target.value) || 0), min, max);
-        setter(clamped);
-        e.target.value = clamped;
-        render();
-      });
+    function initSelects() {
+      const moc = document.getElementById("mocSelect");
+      const pf = document.getElementById("pfSelect");
+      const as = document.getElementById("asSelect");
+
+      moc.innerHTML = Array.from({ length: 13 }, (_, i) =>
+        `<option value="${i}">${i * 3}/36 ★ (${i * 75} Jade)</option>`
+      ).join("");
+
+      const starOpts = Array.from({ length: 13 }, (_, i) =>
+        `<option value="${i}">${i}/12 ★ (${i * 75} Jade)</option>`
+      ).join("");
+      pf.innerHTML = starOpts;
+      as.innerHTML = starOpts;
     }
 
-    function bindEvents() {
-      // Tabs
-      document.querySelectorAll(".tab-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.tab = btn.dataset.tab;
-          render();
-        });
-      });
-
-      // Account inputs
-      bindNumericInput("startPulls", 0, 50000, v => { state.startPulls = v; });
-      bindNumericInput("startJades", 0, 8000000, v => { state.startJades = v; });
-      bindNumericInput("initCharPity", 0, 89, v => { state.initCharPity = v; });
-      document.getElementById("initCharGuar").addEventListener("change", e => {
-        state.initCharGuar = e.target.checked;
-        render();
-      });
-      bindNumericInput("initLcPity", 0, 79, v => { state.initLcPity = v; });
-      document.getElementById("initLcGuar").addEventListener("change", e => {
-        state.initLcGuar = e.target.checked;
-        render();
-      });
-
-      // Income controls
-      document.getElementById("incomeTier").addEventListener("change", e => {
-        state.incomeTier = e.target.value;
-        render();
-      });
-      bindNumericInput("customIncomeVal", 0, 5000, v => { state.customIncomeVal = v; });
-
-      // Endgame slider & custom popover
-      const egPop = document.getElementById("endgamePopover");
-
-      function closeAllInfoTips() {
-        document.querySelectorAll(".info-tip.open").forEach(tip => {
-          tip.classList.remove("open");
-          const btn = tip.querySelector(".info-tip-btn");
-          if (btn) btn.setAttribute("aria-expanded", "false");
-        });
-      }
-
-      function closeAllSimpleDrops() {
-        document.querySelectorAll(".st-name-wrap.open").forEach(wrap => {
-          wrap.classList.remove("open");
-          const btn = wrap.querySelector(".st-drop-btn");
-          if (btn) btn.setAttribute("aria-expanded", "false");
-        });
-      }
-
-      function closeAllRoadmapDrops() {
-        document.querySelectorAll(".rm-name-wrap.open").forEach(wrap => {
-          wrap.classList.remove("open");
-          const btn = wrap.querySelector(".rm-drop-btn");
-          if (btn) btn.setAttribute("aria-expanded", "false");
-        });
-      }
-
-      document.querySelectorAll(".info-tip").forEach(tip => {
+    function closeAllInfoTips(exceptEl = null) {
+      document.querySelectorAll(".info-tip.open").forEach(tip => {
+        if (tip === exceptEl) return;
+        tip.classList.remove("open");
         const btn = tip.querySelector(".info-tip-btn");
-        const card = tip.querySelector(".info-tip-card");
-        const closeBtn = tip.querySelector(".info-tip-close");
-
-        if (btn) {
-          btn.addEventListener("click", e => {
-            e.stopPropagation();
-            const willOpen = !tip.classList.contains("open");
-            closeAllInfoTips();
-            egPop.style.display = "none";
-            if (willOpen) {
-              tip.classList.add("open");
-              btn.setAttribute("aria-expanded", "true");
-            }
-          });
-        }
-
-        if (card) {
-          card.addEventListener("click", e => e.stopPropagation());
-        }
-
-        if (closeBtn) {
-          closeBtn.addEventListener("click", e => {
-            e.stopPropagation();
-            closeAllInfoTips();
-          });
-        }
+        if (btn) btn.setAttribute("aria-expanded", "false");
       });
+    }
 
-      document.getElementById("endgameSlider").addEventListener("input", e => {
-        state.endgameMode = "slider";
-        state.endgamePct = clamp(e.target.value, 0, 100);
+    function closeAllDropdowns(exceptEl = null) {
+      document.querySelectorAll(".st-name-wrap.open, .rm-name-wrap.open").forEach(wrap => {
+        if (wrap === exceptEl) return;
+        wrap.classList.remove("open");
+        const btn = wrap.querySelector(".st-drop-btn, .rm-drop-btn");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    function positionRoadmapDropMenu(wrap) {
+      const menu = wrap.querySelector(".rm-drop-menu");
+      if (!menu) return;
+      const rect = wrap.getBoundingClientRect();
+      menu.style.width = `${rect.width}px`;
+      menu.style.left = `${rect.left}px`;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      if (spaceBelow < 180 && rect.top > 180) {
+        menu.style.top = "auto";
+        menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+      } else {
+        menu.style.bottom = "auto";
+        menu.style.top = `${rect.bottom + 4}px`;
+      }
+    }
+
+    function bindNumberField(id, getter, setter, min, max) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        if (el.value === "") {
+          setter(min);
+        } else {
+          setter(clamp(Math.floor(Number(el.value)), min, max));
+        }
         render();
       });
-      document.getElementById("egModeSlider").addEventListener("click", e => {
-        e.stopPropagation();
-        state.endgameMode = "slider";
-        egPop.style.display = "none";
+      el.addEventListener("blur", () => {
+        const val = clamp(Math.floor(Number(el.value) || 0), min, max);
+        setter(val);
+        el.value = val;
         render();
       });
-      document.getElementById("egModeCustom").addEventListener("click", e => {
-        e.stopPropagation();
-        closeAllInfoTips();
-        state.endgameMode = "custom";
-        egPop.style.display = egPop.style.display === "block" ? "none" : "block";
+    }
+
+    // ---------- Event Listeners ----------
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.tab = btn.dataset.tab;
+        closeAllDropdowns();
         render();
       });
-      document.getElementById("closeEndgamePop").addEventListener("click", e => {
-        e.stopPropagation();
-        egPop.style.display = "none";
-      });
-      egPop.addEventListener("click", e => e.stopPropagation());
+    });
 
-      document.getElementById("mocSelect").addEventListener("change", e => {
-        state.egMoc = clamp(e.target.value, 0, 12);
-        render();
-      });
-      document.getElementById("pfSelect").addEventListener("change", e => {
-        state.egPf = clamp(e.target.value, 0, 12);
-        render();
-      });
-      document.getElementById("asSelect").addEventListener("change", e => {
-        state.egAs = clamp(e.target.value, 0, 12);
-        render();
-      });
+    bindNumberField("startPulls", () => state.startPulls, v => { state.startPulls = v; }, 0, 50000);
+    bindNumberField("startJades", () => state.startJades, v => { state.startJades = v; }, 0, 8000000);
+    bindNumberField("initCharPity", () => state.initCharPity, v => { state.initCharPity = v; }, 0, 89);
+    bindNumberField("initLcPity", () => state.initLcPity, v => { state.initLcPity = v; }, 0, 79);
+    bindNumberField("customIncomeVal", () => state.customIncomeVal, v => { state.customIncomeVal = v; }, 0, 5000);
 
-      // Add Phase modal
-      document.getElementById("openAddPhaseBtn").addEventListener("click", e => {
-        e.stopPropagation();
-        closeAllInfoTips();
-        egPop.style.display = "none";
-        openAddPhaseModal();
-      });
+    document.getElementById("initCharGuar").addEventListener("change", e => {
+      state.initCharGuar = e.target.checked;
+      render();
+    });
 
-      const addPhaseModal = document.getElementById("addPhaseModal");
-      addPhaseModal.addEventListener("click", e => {
-        if (e.target.id === "addPhaseModal") {
-          closeAddPhaseModal();
-          return;
-        }
-        const verBtn = e.target.closest("[data-ap-ver]");
-        if (verBtn) {
-          selectAddPhaseSlot(verBtn.dataset.apVer, addPhaseState.half);
-          renderAddPhaseModal();
-          return;
-        }
-        const halfBtn = e.target.closest("[data-ap-half]");
-        if (halfBtn) {
-          const half = Number(halfBtn.dataset.apHalf) === 2 ? 2 : 1;
-          selectAddPhaseSlot(addPhaseState.version, half);
-          renderAddPhaseModal();
-          return;
-        }
-        const charBtn = e.target.closest("[data-ap-char]");
-        if (charBtn) {
-          const val = charBtn.dataset.apChar;
-          if (val === "__custom__") {
-            if (addPhaseState.characterMode !== "custom") {
-              addPhaseState.characterMode = "custom";
-              addPhaseState.character = "";
-            }
-            renderAddPhaseModal(true);
-          } else {
-            addPhaseState.characterMode = "projected";
-            addPhaseState.character = val;
-            renderAddPhaseModal();
-          }
-        }
-      });
+    document.getElementById("initLcGuar").addEventListener("change", e => {
+      state.initLcGuar = e.target.checked;
+      render();
+    });
 
-      document.getElementById("newPhaseChar").addEventListener("input", e => {
-        addPhaseState.characterMode = "custom";
-        addPhaseState.character = e.target.value;
-      });
-      document.getElementById("newPhaseChar").addEventListener("keydown", e => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          confirmAddPhase();
-        }
-      });
-      document.getElementById("cancelAddPhase").addEventListener("click", closeAddPhaseModal);
-      document.getElementById("closeAddPhaseBtn").addEventListener("click", closeAddPhaseModal);
-      document.getElementById("confirmAddPhase").addEventListener("click", confirmAddPhase);
+    document.getElementById("incomeTier").addEventListener("change", e => {
+      state.incomeTier = e.target.value;
+      render();
+    });
 
-      // Roadmap table delegation
-      const tbody = document.getElementById("roadmapBody");
-      tbody.addEventListener("change", e => {
-        const verId = e.target.dataset.phaseVer;
-        if (verId) {
-          const ph = state.phases.find(p => p.id === verId);
-          if (ph) {
-            ph.version = e.target.value;
-            if (ph.characterMode !== "custom") {
-              const nextProj = getProjectedChars(ph.version, ph.half);
-              if (nextProj.length > 0) {
-                ph.character = nextProj[0];
-                ph.characterMode = "projected";
-              } else {
-                ph.character = "";
-                ph.characterMode = "custom";
-              }
-            }
-            sortPhases();
-            render();
-          }
-          return;
-        }
+    document.getElementById("endgameSlider").addEventListener("input", e => {
+      state.endgameMode = "slider";
+      state.endgamePct = clamp(e.target.value, 0, 100);
+      render();
+    });
 
-        const halfId = e.target.dataset.phaseHalf;
-        if (halfId) {
-          const ph = state.phases.find(p => p.id === halfId);
-          if (ph) {
-            ph.half = Number(e.target.value) === 2 ? 2 : 1;
-            if (ph.characterMode !== "custom") {
-              const nextProj = getProjectedChars(ph.version, ph.half);
-              if (nextProj.length > 0) {
-                ph.character = nextProj[0];
-                ph.characterMode = "projected";
-              } else {
-                ph.character = "";
-                ph.characterMode = "custom";
-              }
-            }
-            sortPhases();
-            render();
-          }
-          return;
-        }
+    document.getElementById("egModeSlider").addEventListener("click", () => {
+      state.endgameMode = "slider";
+      document.getElementById("endgamePopover").style.display = "none";
+      render();
+    });
 
-        const charSelId = e.target.dataset.charSelect;
-        if (charSelId) {
-          const ph = state.phases.find(p => p.id === charSelId);
-          if (ph) {
-            if (e.target.value === "__custom__") {
+    document.getElementById("egModeCustom").addEventListener("click", e => {
+      e.stopPropagation();
+      state.endgameMode = "custom";
+      const pop = document.getElementById("endgamePopover");
+      pop.style.display = pop.style.display === "block" ? "none" : "block";
+      render();
+    });
+
+    document.getElementById("closeEndgamePop").addEventListener("click", () => {
+      document.getElementById("endgamePopover").style.display = "none";
+    });
+
+    document.getElementById("mocSelect").addEventListener("change", e => {
+      state.egMoc = clamp(e.target.value, 0, 12);
+      render();
+    });
+    document.getElementById("pfSelect").addEventListener("change", e => {
+      state.egPf = clamp(e.target.value, 0, 12);
+      render();
+    });
+    document.getElementById("asSelect").addEventListener("change", e => {
+      state.egAs = clamp(e.target.value, 0, 12);
+      render();
+    });
+
+    // Roadmap Table Delegated Events
+    const roadmapBody = document.getElementById("roadmapBody");
+
+    roadmapBody.addEventListener("change", e => {
+      const target = e.target;
+
+      const verId = target.dataset.phaseVer;
+      if (verId) {
+        const ph = state.phases.find(p => p.id === verId);
+        if (ph) {
+          ph.version = target.value;
+          if (ph.characterMode !== "custom") {
+            const proj = getProjectedChars(ph.version, ph.half);
+            if (proj.length > 0) {
+              ph.characterMode = "projected";
+              ph.character = proj[0];
+            } else {
               ph.characterMode = "custom";
               ph.character = "";
-              ph.charCopies = 0;
-            } else {
+            }
+          }
+          sortPhases();
+          render();
+        }
+        return;
+      }
+
+      const halfId = target.dataset.phaseHalf;
+      if (halfId) {
+        const ph = state.phases.find(p => p.id === halfId);
+        if (ph) {
+          ph.half = Number(target.value) === 2 ? 2 : 1;
+          if (ph.characterMode !== "custom") {
+            const proj = getProjectedChars(ph.version, ph.half);
+            if (proj.length > 0) {
               ph.characterMode = "projected";
-              ph.character = e.target.value;
-            }
-            render();
-            if (ph.characterMode === "custom") {
-              const inp = tbody.querySelector(`input[data-char="${ph.id}"]`);
-              if (inp) inp.focus();
-            }
-          }
-          return;
-        }
-
-        const eidId = e.target.dataset.eidolon;
-        if (eidId) {
-          const ph = state.phases.find(p => p.id === eidId);
-          if (ph) {
-            ph.charCopies = clamp(e.target.value, 0, 7);
-            render();
-          }
-          return;
-        }
-
-        const lcId = e.target.dataset.superimpose;
-        if (lcId) {
-          const ph = state.phases.find(p => p.id === lcId);
-          if (ph) {
-            ph.lcCopies = clamp(e.target.value, 0, 5);
-            render();
-          }
-        }
-      });
-
-      tbody.addEventListener("input", e => {
-        const charId = e.target.dataset.char;
-        if (charId) {
-          const ph = state.phases.find(p => p.id === charId);
-          if (ph) {
-            ph.character = e.target.value;
-            ph.characterMode = "custom";
-            saveState();
-          }
-        }
-      });
-
-      tbody.addEventListener("click", e => {
-        const rmDropBtn = e.target.closest("[data-rm-drop]");
-        if (rmDropBtn) {
-          e.stopPropagation();
-          const wrap = rmDropBtn.closest(".rm-name-wrap");
-          const menu = wrap && wrap.querySelector(".rm-drop-menu");
-          const willOpen = wrap && !wrap.classList.contains("open");
-          closeAllRoadmapDrops();
-          closeAllSimpleDrops();
-          if (wrap && menu && willOpen) {
-            const rect = wrap.getBoundingClientRect();
-            menu.style.left = `${rect.left}px`;
-            menu.style.width = `${rect.width}px`;
-            if (window.innerHeight - rect.bottom >= 120) {
-              menu.style.top = `${rect.bottom + 4}px`;
-              menu.style.bottom = "auto";
+              ph.character = proj[0];
             } else {
-              menu.style.top = "auto";
-              menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+              ph.characterMode = "custom";
+              ph.character = "";
             }
-            wrap.classList.add("open");
-            rmDropBtn.setAttribute("aria-expanded", "true");
           }
-          return;
+          sortPhases();
+          render();
         }
+        return;
+      }
 
-        const rmPickBtn = e.target.closest("[data-rm-pick]");
-        if (rmPickBtn) {
-          e.stopPropagation();
-          const ph = state.phases.find(p => p.id === rmPickBtn.dataset.rmPickId);
-          if (ph) {
+      const charSelId = target.dataset.charSelect;
+      if (charSelId) {
+        const ph = state.phases.find(p => p.id === charSelId);
+        if (ph) {
+          if (target.value === "__custom__") {
+            ph.characterMode = "custom";
+            ph.character = "";
+          } else {
             ph.characterMode = "projected";
-            ph.character = rmPickBtn.dataset.rmPick;
-            if (ph.charCopies === 0 && ph.lcCopies === 0) ph.charCopies = 1;
-            render();
+            ph.character = target.value;
           }
-          return;
-        }
-
-        const tuBtn = e.target.closest("[data-topup]");
-        if (tuBtn) {
-          openTopup(tuBtn.dataset.topup);
-          return;
-        }
-
-        const clearTuBtn = e.target.closest("[data-clear-topup]");
-        if (clearTuBtn) {
-          const ph = state.phases.find(p => p.id === clearTuBtn.dataset.clearTopup);
-          if (ph) {
-            ph.topups = {};
-            render();
+          render();
+          if (ph.characterMode === "custom") {
+            const inp = roadmapBody.querySelector(`input[data-char="${ph.id}"]`);
+            if (inp) inp.focus();
           }
-          return;
         }
+        return;
+      }
 
-        const delBtn = e.target.closest("[data-del]");
-        if (delBtn) {
-          state.phases = state.phases.filter(p => p.id !== delBtn.dataset.del);
+      const eidId = target.dataset.eidolon;
+      if (eidId) {
+        const ph = state.phases.find(p => p.id === eidId);
+        if (ph) {
+          ph.charCopies = clamp(target.value, 0, 7);
           render();
         }
-      });
+        return;
+      }
 
-      // Top-Up Modal events
-      document.getElementById("tuRows").addEventListener("click", e => {
-        const ph = state.phases.find(p => p.id === activeTopupPhaseId);
-        if (!ph) return;
-        const inc = e.target.dataset.tuInc;
-        const dec = e.target.dataset.tuDec;
-        if (inc) {
-          ph.topups[inc] = Math.max(0, Math.floor(Number(ph.topups[inc]) || 0)) + 1;
-          renderTopupModal();
-          render();
-        } else if (dec) {
-          ph.topups[dec] = Math.max(0, Math.floor(Number(ph.topups[dec]) || 0) - 1);
-          renderTopupModal();
+      const supId = target.dataset.superimpose;
+      if (supId) {
+        const ph = state.phases.find(p => p.id === supId);
+        if (ph) {
+          ph.lcCopies = clamp(target.value, 0, 5);
           render();
         }
-      });
-      document.getElementById("closeTopup").addEventListener("click", closeTopupModal);
-      document.getElementById("topupModal").addEventListener("click", e => {
-        if (e.target.id === "topupModal") closeTopupModal();
-      });
+      }
+    });
 
-      // Simple Calculator events
-      bindNumericInput("sPulls", 0, 50000, v => { state.simple.pulls = v; });
-      bindNumericInput("sJades", 0, 8000000, v => { state.simple.jades = v; });
-      bindNumericInput("sCharPity", 0, 89, v => { state.simple.charPity = v; });
-      document.getElementById("sCharGuar").addEventListener("change", e => {
-        state.simple.charGuar = e.target.checked;
-        render();
-      });
-      bindNumericInput("sLcPity", 0, 79, v => { state.simple.lcPity = v; });
-      document.getElementById("sLcGuar").addEventListener("change", e => {
-        state.simple.lcGuar = e.target.checked;
-        render();
-      });
-      document.getElementById("sStarlight").addEventListener("change", e => {
-        state.simple.starlight = clamp(e.target.value, 0, 0.25);
-        render();
-      });
+    roadmapBody.addEventListener("input", e => {
+      const charId = e.target.dataset.char;
+      if (charId) {
+        const ph = state.phases.find(p => p.id === charId);
+        if (ph) {
+          ph.characterMode = "custom";
+          ph.character = e.target.value;
+          saveState();
+        }
+      }
+    });
 
-      document.getElementById("addSimpleCharBtn").addEventListener("click", () => {
-        const n = state.simple.targets.length + 1;
-        state.simple.targets.push({ id: uid("st"), name: `Character ${n}`, charCopies: 1, lcCopies: 0 });
-        render();
-      });
+    roadmapBody.addEventListener("click", e => {
+      const dropBtn = e.target.closest("[data-rm-drop]");
+      if (dropBtn) {
+        e.stopPropagation();
+        const wrap = dropBtn.closest(".rm-name-wrap");
+        const willOpen = !wrap.classList.contains("open");
+        closeAllDropdowns(wrap);
+        wrap.classList.toggle("open", willOpen);
+        dropBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        if (willOpen) positionRoadmapDropMenu(wrap);
+        return;
+      }
 
-      const simpleList = document.getElementById("simpleTargetsList");
-      simpleList.addEventListener("input", e => {
-        const id = e.target.dataset.stName;
-        if (id) {
-          const t = state.simple.targets.find(x => x.id === id);
-          if (t) {
-            t.name = e.target.value;
-            saveState();
-          }
+      const pickBtn = e.target.closest("[data-rm-pick-id]");
+      if (pickBtn) {
+        e.stopPropagation();
+        const ph = state.phases.find(p => p.id === pickBtn.dataset.rmPickId);
+        if (ph) {
+          ph.characterMode = "projected";
+          ph.character = pickBtn.dataset.rmPick;
+          closeAllDropdowns();
+          render();
         }
+        return;
+      }
+
+      const tuBtn = e.target.closest("[data-topup]");
+      if (tuBtn) {
+        openTopup(tuBtn.dataset.topup);
+        return;
+      }
+
+      const clearTuBtn = e.target.closest("[data-clear-topup]");
+      if (clearTuBtn) {
+        const ph = state.phases.find(p => p.id === clearTuBtn.dataset.clearTopup);
+        if (ph) {
+          ph.topups = {};
+          render();
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-del]");
+      if (delBtn) {
+        state.phases = state.phases.filter(p => p.id !== delBtn.dataset.del);
+        render();
+      }
+    });
+
+    // Top-Up Modal Events
+    document.getElementById("tuRows").addEventListener("click", e => {
+      const ph = state.phases.find(p => p.id === activeTopupPhaseId);
+      if (!ph) return;
+      if (!ph.topups || typeof ph.topups !== "object") ph.topups = {};
+
+      const incId = e.target.dataset.tuInc;
+      const decId = e.target.dataset.tuDec;
+      if (incId) {
+        ph.topups[incId] = (Number(ph.topups[incId]) || 0) + 1;
+        renderTopupModal();
+        render();
+      } else if (decId) {
+        const next = Math.max(0, (Number(ph.topups[decId]) || 0) - 1);
+        if (next === 0) delete ph.topups[decId];
+        else ph.topups[decId] = next;
+        renderTopupModal();
+        render();
+      }
+    });
+
+    document.getElementById("closeTopup").addEventListener("click", closeTopupModal);
+    document.getElementById("topupModal").addEventListener("click", e => {
+      if (e.target.id === "topupModal") closeTopupModal();
+    });
+
+    // Add Phase Modal Events
+    document.getElementById("openAddPhaseBtn").addEventListener("click", openAddPhaseModal);
+    document.getElementById("closeAddPhaseBtn").addEventListener("click", closeAddPhaseModal);
+    document.getElementById("cancelAddPhase").addEventListener("click", closeAddPhaseModal);
+    document.getElementById("confirmAddPhase").addEventListener("click", confirmAddPhase);
+
+    document.getElementById("addPhaseModal").addEventListener("click", e => {
+      if (e.target.id === "addPhaseModal") closeAddPhaseModal();
+    });
+
+    document.getElementById("apVerGrid").addEventListener("click", e => {
+      const btn = e.target.closest("[data-ap-ver]");
+      if (!btn) return;
+      selectAddPhaseSlot(btn.dataset.apVer, addPhaseState.half);
+      renderAddPhaseModal();
+    });
+
+    document.getElementById("apHalfGrid").addEventListener("click", e => {
+      const btn = e.target.closest("[data-ap-half]");
+      if (!btn) return;
+      selectAddPhaseSlot(addPhaseState.version, Number(btn.dataset.apHalf));
+      renderAddPhaseModal();
+    });
+
+    document.getElementById("apCharGrid").addEventListener("click", e => {
+      const btn = e.target.closest("[data-ap-char]");
+      if (!btn) return;
+      const val = btn.dataset.apChar;
+      if (val === "__custom__") {
+        addPhaseState.characterMode = "custom";
+        addPhaseState.character = "";
+      } else {
+        addPhaseState.characterMode = "projected";
+        addPhaseState.character = val;
+      }
+      renderAddPhaseModal();
+      if (addPhaseState.characterMode === "custom") {
+        document.getElementById("newPhaseChar").focus();
+      }
+    });
+
+    document.getElementById("newPhaseChar").addEventListener("input", e => {
+      addPhaseState.characterMode = "custom";
+      addPhaseState.character = e.target.value;
+    });
+
+    document.getElementById("newPhaseChar").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirmAddPhase();
+      }
+    });
+
+    // Simple Calculator Events
+    bindNumberField("sPulls", () => state.simple.pulls, v => { state.simple.pulls = v; }, 0, 50000);
+    bindNumberField("sJades", () => state.simple.jades, v => { state.simple.jades = v; }, 0, 8000000);
+    bindNumberField("sCharPity", () => state.simple.charPity, v => { state.simple.charPity = v; }, 0, 89);
+    bindNumberField("sLcPity", () => state.simple.lcPity, v => { state.simple.lcPity = v; }, 0, 79);
+
+    document.getElementById("sCharGuar").addEventListener("change", e => {
+      state.simple.charGuar = e.target.checked;
+      render();
+    });
+    document.getElementById("sLcGuar").addEventListener("change", e => {
+      state.simple.lcGuar = e.target.checked;
+      render();
+    });
+    document.getElementById("sStarlight").addEventListener("change", e => {
+      state.simple.starlight = clamp(Number(e.target.value), 0, 0.25);
+      render();
+    });
+
+    document.getElementById("addSimpleCharBtn").addEventListener("click", () => {
+      const nextNum = state.simple.targets.length + 1;
+      state.simple.targets.push({
+        id: uid("t"),
+        name: `Character ${nextNum}`,
+        charCopies: 1,
+        lcCopies: 0
       });
-      simpleList.addEventListener("change", e => {
-        const charId = e.target.dataset.stChar;
-        if (charId) {
-          const t = state.simple.targets.find(x => x.id === charId);
-          if (t) {
-            t.charCopies = clamp(e.target.value, 0, 7);
-            render();
-          }
-          return;
+      render();
+    });
+
+    const simpleTargetsList = document.getElementById("simpleTargetsList");
+
+    simpleTargetsList.addEventListener("input", e => {
+      const id = e.target.dataset.stName;
+      if (!id) return;
+      const t = state.simple.targets.find(x => x.id === id);
+      if (t) {
+        t.name = e.target.value;
+        saveState();
+      }
+    });
+
+    simpleTargetsList.addEventListener("change", e => {
+      const charId = e.target.dataset.stChar;
+      if (charId) {
+        const t = state.simple.targets.find(x => x.id === charId);
+        if (t) {
+          t.charCopies = clamp(e.target.value, 0, 7);
+          render();
         }
-        const lcId = e.target.dataset.stLc;
-        if (lcId) {
-          const t = state.simple.targets.find(x => x.id === lcId);
-          if (t) {
-            t.lcCopies = clamp(e.target.value, 0, 5);
-            render();
-          }
+        return;
+      }
+
+      const lcId = e.target.dataset.stLc;
+      if (lcId) {
+        const t = state.simple.targets.find(x => x.id === lcId);
+        if (t) {
+          t.lcCopies = clamp(e.target.value, 0, 5);
+          render();
         }
-      });
-      simpleList.addEventListener("click", e => {
-        const dropBtn = e.target.closest("[data-st-drop]");
-        if (dropBtn) {
+      }
+    });
+
+    simpleTargetsList.addEventListener("click", e => {
+      const dropBtn = e.target.closest("[data-st-drop]");
+      if (dropBtn) {
+        e.stopPropagation();
+        const wrap = dropBtn.closest(".st-name-wrap");
+        const willOpen = !wrap.classList.contains("open");
+        closeAllDropdowns(wrap);
+        wrap.classList.toggle("open", willOpen);
+        dropBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        return;
+      }
+
+      const pickBtn = e.target.closest("[data-st-pick-id]");
+      if (pickBtn) {
+        e.stopPropagation();
+        const t = state.simple.targets.find(x => x.id === pickBtn.dataset.stPickId);
+        if (t) {
+          t.name = pickBtn.dataset.stPick;
+          closeAllDropdowns();
+          render();
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-st-del]");
+      if (delBtn && state.simple.targets.length > 1) {
+        state.simple.targets = state.simple.targets.filter(x => x.id !== delBtn.dataset.stDel);
+        render();
+      }
+    });
+
+    // Info Tooltips (? buttons)
+    document.querySelectorAll(".info-tip").forEach(tip => {
+      const btn = tip.querySelector(".info-tip-btn");
+      const closeBtn = tip.querySelector(".info-tip-close");
+      if (btn) {
+        btn.addEventListener("click", e => {
           e.stopPropagation();
-          const wrap = dropBtn.closest(".st-name-wrap");
-          const willOpen = wrap && !wrap.classList.contains("open");
-          closeAllSimpleDrops();
-          if (wrap && willOpen) {
-            wrap.classList.add("open");
-            dropBtn.setAttribute("aria-expanded", "true");
-          }
-          return;
-        }
-
-        const pickBtn = e.target.closest("[data-st-pick]");
-        if (pickBtn) {
+          const willOpen = !tip.classList.contains("open");
+          closeAllInfoTips(tip);
+          tip.classList.toggle("open", willOpen);
+          btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        });
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener("click", e => {
           e.stopPropagation();
-          const t = state.simple.targets.find(x => x.id === pickBtn.dataset.stPickId);
-          if (t) {
-            t.name = pickBtn.dataset.stPick;
-            render();
-          }
-          return;
-        }
+          tip.classList.remove("open");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        });
+      }
+    });
 
-        const delBtn = e.target.closest("[data-st-del]");
-        if (delBtn && state.simple.targets.length > 1) {
-          state.simple.targets = state.simple.targets.filter(x => x.id !== delBtn.dataset.stDel);
-          render();
-        }
-      });
-
-      // Global click to close popovers
-      document.addEventListener("click", () => {
+    // Global Outside Click, Resize/Scroll, and Escape Handlers
+    document.addEventListener("click", e => {
+      const egPop = document.getElementById("endgamePopover");
+      if (egPop && egPop.style.display === "block" && !egPop.contains(e.target) && e.target.id !== "egModeCustom") {
         egPop.style.display = "none";
+      }
+      if (!e.target.closest(".info-tip")) {
         closeAllInfoTips();
-        closeAllSimpleDrops();
-        closeAllRoadmapDrops();
-      });
+      }
+      if (!e.target.closest(".st-name-wrap") && !e.target.closest(".rm-name-wrap")) {
+        closeAllDropdowns();
+      }
+    });
 
-      const tableScroll = document.querySelector(".table-scroll");
-      if (tableScroll) tableScroll.addEventListener("scroll", closeAllRoadmapDrops);
-      window.addEventListener("resize", closeAllRoadmapDrops);
+    window.addEventListener("resize", () => closeAllDropdowns());
+    document.querySelector(".table-scroll").addEventListener("scroll", () => closeAllDropdowns());
 
-      document.addEventListener("keydown", e => {
-        if (e.key === "Escape") {
-          egPop.style.display = "none";
-          closeAllInfoTips();
-          closeAllSimpleDrops();
-          closeAllRoadmapDrops();
-          closeTopupModal();
-          closeAddPhaseModal();
-        }
-      });
-    }
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeAllInfoTips();
+        closeAllDropdowns();
+        document.getElementById("endgamePopover").style.display = "none";
+        closeTopupModal();
+        closeAddPhaseModal();
+      }
+    });
 
+    // ---------- Init ----------
     initSelects();
-    bindEvents();
+    renderLeaksTable();
+    sortPhases();
     render();
   </script>
 </body>
