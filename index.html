@@ -647,6 +647,9 @@
       font-size: 12px;
       padding: 6px 8px;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
 
     .st-drop-opt:hover {
@@ -659,11 +662,70 @@
       font-weight: 600;
     }
 
+    .char-face {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      object-fit: cover;
+      object-position: center center;
+      flex-shrink: 0;
+      background: #1d1d22;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: block;
+    }
+
+    .char-face.rm {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+    }
+
+    .char-face.sm {
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+    }
+
+    .ap-choice.active .char-face,
+    .st-drop-opt.active .char-face {
+      border-color: rgba(0, 0, 0, 0.22);
+    }
+
     .rm-name-wrap {
       position: relative;
       display: inline-flex;
       align-items: center;
-      width: 154px;
+      width: 214px;
+    }
+
+    .rm-char-trigger {
+      width: 100%;
+      height: 44px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 26px 0 4px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .rm-char-trigger:hover,
+    .rm-name-wrap.open .rm-char-trigger {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .rm-char-trigger-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .rm-name-input {
@@ -812,8 +874,8 @@
     }
 
     .ap-choice {
-      min-height: 36px;
-      padding: 7px 12px;
+      min-height: 44px;
+      padding: 5px 12px 5px 6px;
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -824,8 +886,13 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
       text-align: center;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ap-choice:not(:has(.char-face)) {
+      padding: 7px 12px;
     }
 
     .ap-choice:hover {
@@ -958,9 +1025,9 @@
       bottom: calc(100% + 8px);
       left: 0;
       right: auto;
-      width: 420px;
+      width: 470px;
       max-width: calc(100vw - 32px);
-      max-height: 360px;
+      max-height: 380px;
       overflow-y: auto;
     }
 
@@ -986,6 +1053,14 @@
 
     .leaks-table tr:last-child td {
       border-bottom: 0;
+    }
+    .info-tip-credit {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 10.5px;
+      color: var(--dim);
+      line-height: 1.4;
     }
   </style>
 </head>
@@ -1025,6 +1100,9 @@
               <li>Cumulative Odds: Probability of succeeding on every planned phase from the start through that row.</li>
               <li>Individual Odds: Probability of succeeding on that specific phase given prior phases succeeded (or using that phase's saved &amp; earned pulls if earlier cumulative odds hit 0%).</li>
             </ul>
+            <div class="info-tip-credit">
+              Unofficial fan tool &middot; Not affiliated with HoYoverse &middot; Art &amp; IP &copy; COGNOSPHERE / HoYoverse
+            </div>
           </div>
         </div>
       </div>
@@ -1276,7 +1354,7 @@
 
   <!-- Add Phase Modal -->
   <div class="modal-backdrop" id="addPhaseModal" aria-hidden="true">
-    <div class="modal" style="max-width:480px;">
+    <div class="modal" style="max-width:540px;">
       <div class="modal-head">
         <strong>Add Phase</strong>
         <button type="button" class="btn ghost sm" id="closeAddPhaseBtn" aria-label="Close">&times;</button>
@@ -1349,6 +1427,26 @@
       "5.5-1": ["Stephen Lloyd", "Castorice SP"],
       "5.6-1": ["Castorice SP", "Opal", "Durandal"],
       "5.7-1": ["Terminus"]
+    };
+
+    const CHARACTER_IMAGES = {
+      "Ellen": "images/ellen.png",
+      "Astra Yao": "images/astra-yao.png",
+      "Robin • Summeretto": "images/robin-summeretto.png",
+      "Aventurine • Waveflair": "images/aventurine-waveflair.png",
+      "Firefly • Afterflare": "images/firefly-afterflare.png",
+      "Hearthlorn": "images/hearthlorn.jpg",
+      "Berta III": "images/berta-iii.png",
+      "Kafka SP": "images/kafka-sp.png",
+      "Obsidian": "images/obsidian.png",
+      "Dan Heng SP": "images/danheng.png",
+      "Xuanquan": "images/xuanquan.png",
+      "March 7th SP": "images/march-7th.png",
+      "Stephen Lloyd": "images/stephen-lloyd.png",
+      "Castorice SP": "images/castorice.png",
+      "Opal": "images/opal.png",
+      "Durandal": "images/durandal.png",
+      "Terminus": "images/terminus.png"
     };
 
     const SHARD_PACKS = [
@@ -1480,6 +1578,17 @@
 
     function getProjectedChars(version, half) {
       return PROJECTED_LEAKS[`${version}-${half}`] || [];
+    }
+
+    function getCharImage(name) {
+      return CHARACTER_IMAGES[name] || "";
+    }
+
+    function renderCharFace(name, cls = "char-face") {
+      const src = getCharImage(name);
+      if (!src) return "";
+      const dim = cls.includes("rm") ? 36 : (cls.includes("sm") ? 26 : 32);
+      return `<img class="${cls}" src="${escapeAttr(src)}" alt="" width="${dim}" height="${dim}" decoding="async" />`;
     }
 
     function getAllProjectedChars() {
@@ -1996,14 +2105,24 @@
                         <button type="button" class="rm-drop-btn" data-rm-drop="${ph.id}" aria-label="Choose projected character for this phase" aria-expanded="false" title="Projected characters for ${ph.version} P${ph.half}">&#9662;</button>
                         <div class="rm-drop-menu" role="listbox" aria-label="Projected characters for ${ph.version} P${ph.half}">
                           ${projected.map(name => `
-                            <button type="button" class="st-drop-opt" data-rm-pick-id="${ph.id}" data-rm-pick="${escapeAttr(name)}">${escapeHtml(name)}</button>
+                            <button type="button" class="st-drop-opt" data-rm-pick-id="${ph.id}" data-rm-pick="${escapeAttr(name)}">${renderCharFace(name, "char-face sm")}<span>${escapeHtml(name)}</span></button>
                           `).join("")}
                         </div>
                       </div>`
-                    : `<input class="cell-input" style="width:154px;" data-char="${ph.id}" value="${escapeAttr(ph.character)}" placeholder="Custom name" />`)
-                : `<select class="goal-select" data-char-select="${ph.id}" style="width:154px;">
-                    ${buildCharSelectOptions(ph.version, ph.half, ph.characterMode, ph.character)}
-                  </select>`}
+                    : `<input class="cell-input" style="width:214px;" data-char="${ph.id}" value="${escapeAttr(ph.character)}" placeholder="Custom name" />`)
+                : `<div class="rm-name-wrap">
+                    <button type="button" class="rm-char-trigger" data-rm-drop="${ph.id}" aria-label="Choose character for this phase" aria-expanded="false">
+                      ${renderCharFace(ph.character, "char-face rm")}
+                      <span class="rm-char-trigger-label">${escapeHtml(ph.character)}</span>
+                    </button>
+                    <button type="button" class="rm-drop-btn" data-rm-drop="${ph.id}" aria-label="Open character list" aria-expanded="false" tabindex="-1">&#9662;</button>
+                    <div class="rm-drop-menu" role="listbox" aria-label="Projected characters for ${ph.version} P${ph.half}">
+                      ${projected.map(name => `
+                        <button type="button" class="st-drop-opt ${ph.character === name ? "active" : ""}" data-rm-pick-id="${ph.id}" data-rm-pick="${escapeAttr(name)}">${renderCharFace(name, "char-face sm")}<span>${escapeHtml(name)}</span></button>
+                      `).join("")}
+                      <button type="button" class="st-drop-opt" data-rm-pick-id="${ph.id}" data-rm-pick="__custom__"><span>Custom...</span></button>
+                    </div>
+                  </div>`}
             </td>
             <td>
               <select class="goal-select" data-eidolon="${ph.id}">
@@ -2107,7 +2226,57 @@
       return `${charPart} ${lcPart}`;
     }
 
-    function buildRoadmapCanvas() {
+    const canvasImgCache = new Map();
+
+    function loadCanvasImage(src) {
+      if (!src) return Promise.resolve(null);
+      if (canvasImgCache.has(src)) return canvasImgCache.get(src);
+      const promise = new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+      canvasImgCache.set(src, promise);
+      return promise;
+    }
+
+    async function loadCanvasImages(names) {
+      const map = new Map();
+      const unique = [...new Set(names.map(n => (n || "").trim()).filter(Boolean))];
+      await Promise.all(unique.map(async name => {
+        const src = getCharImage(name);
+        if (!src) return;
+        const img = await loadCanvasImage(src);
+        if (img) map.set(name, img);
+      }));
+      return map;
+    }
+
+    function drawPortraitSquare(ctx, img, x, y, size, radius = 6) {
+      ctx.save();
+      drawRoundRect(ctx, x, y, size, size, radius);
+      ctx.clip();
+      ctx.fillStyle = "#1d1d22";
+      ctx.fillRect(x, y, size, size);
+      const iw = img.naturalWidth || img.width || size;
+      const ih = img.naturalHeight || img.height || size;
+      const scale = Math.max(size / iw, size / ih);
+      const sw = size / scale;
+      const sh = size / scale;
+      const sx = (iw - sw) / 2;
+      const sy = (ih - sh) / 2;
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, size, size);
+      ctx.restore();
+      ctx.save();
+      drawRoundRect(ctx, x, y, size, size, radius);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function buildRoadmapCanvas(imgMap = null) {
       const patch = getPatchIncome();
       const data = computeRoadmapData(patch);
       if (!data) return null;
@@ -2116,10 +2285,10 @@
       const { initPulls, totalAvgCost } = data;
       const fontSans = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
       const pad = 28;
-      const width = 940;
+      const width = 980;
       const headerH = 74;
       const tableHeadH = 38;
-      const rowH = 50;
+      const rowH = 52;
       const footerH = 44;
       const cardH = tableHeadH + rows.length * rowH + footerH;
       const height = pad + headerH + cardH + pad;
@@ -2164,13 +2333,13 @@
       const cols = [
         { label: "Phase", x: cardX + 16 },
         { label: "Character", x: cardX + 96 },
-        { label: "Goal", x: cardX + 278 },
-        { label: "Start", x: cardX + 368 },
-        { label: "Income", x: cardX + 446 },
-        { label: "Top-Up", x: cardX + 516 },
-        { label: "Avg Cost", x: cardX + 594 },
-        { label: "Cumulative Odds", x: cardX + 672 },
-        { label: "Individual Odds", x: cardX + 786 }
+        { label: "Goal", x: cardX + 318 },
+        { label: "Start", x: cardX + 408 },
+        { label: "Income", x: cardX + 486 },
+        { label: "Top-Up", x: cardX + 556 },
+        { label: "Avg Cost", x: cardX + 634 },
+        { label: "Cumulative Odds", x: cardX + 712 },
+        { label: "Individual Odds", x: cardX + 826 }
       ];
 
       // Table Header
@@ -2189,7 +2358,7 @@
       // Table Rows
       rows.forEach((r, idx) => {
         const yTop = cardY + tableHeadH + idx * rowH;
-        const yMid = yTop + 29;
+        const yMid = yTop + 30;
 
         if (idx > 0) {
           ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
@@ -2204,11 +2373,21 @@
         ctx.font = `600 12px ${fontSans}`;
         ctx.fillText(`${r.ph.version} P${r.ph.half}`, cols[0].x, yMid);
 
-        // Character
-        const charName = (r.ph.character || "").trim() || "Custom";
-        ctx.fillStyle = (r.ph.character || "").trim() ? "#f4f4f5" : "#6b7280";
+        // Character (+ portrait square if available)
+        const rawCharName = (r.ph.character || "").trim();
+        const charName = rawCharName || "Custom";
+        const img = imgMap && rawCharName ? imgMap.get(rawCharName) : null;
+        let charTextX = cols[1].x;
+        let charMaxW = 208;
+        if (img) {
+          const pSize = 32;
+          drawPortraitSquare(ctx, img, cols[1].x, yTop + (rowH - pSize) / 2, pSize, 6);
+          charTextX += pSize + 9;
+          charMaxW -= pSize + 9;
+        }
+        ctx.fillStyle = rawCharName ? "#f4f4f5" : "#6b7280";
         ctx.font = `500 12px ${fontSans}`;
-        ctx.fillText(truncateText(ctx, charName, 170), cols[1].x, yMid);
+        ctx.fillText(truncateText(ctx, charName, charMaxW), charTextX, yMid);
 
         // Goal
         ctx.fillStyle = "#f4f4f5";
@@ -2219,10 +2398,10 @@
         ctx.fillStyle = r.startDisplay < 0 ? "#fca5a5" : "#f4f4f5";
         ctx.font = `500 12px ${fontSans}`;
         if (r.skippedIncome > 0) {
-          ctx.fillText(String(r.startDisplay), cols[3].x, yTop + 23);
+          ctx.fillText(String(r.startDisplay), cols[3].x, yTop + 24);
           ctx.fillStyle = "#9ca3af";
           ctx.font = `400 10px ${fontSans}`;
-          ctx.fillText(`+${r.skippedIncome} saved`, cols[3].x, yTop + 37);
+          ctx.fillText(`+${r.skippedIncome} saved`, cols[3].x, yTop + 38);
         } else {
           ctx.fillText(String(r.startDisplay), cols[3].x, yMid);
         }
@@ -2243,13 +2422,13 @@
         // Cumulative Odds + bar
         ctx.fillStyle = "#f4f4f5";
         ctx.font = `600 12px ${fontSans}`;
-        ctx.fillText(r.cumOddsText, cols[7].x, yTop + 22);
-        drawRoundRect(ctx, cols[7].x, yTop + 30, 82, 5, 3);
+        ctx.fillText(r.cumOddsText, cols[7].x, yTop + 23);
+        drawRoundRect(ctx, cols[7].x, yTop + 31, 82, 5, 3);
         ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
         ctx.fill();
         const cumW = Math.max(0, Math.min(82, (r.cumOddsPct / 100) * 82));
         if (cumW > 0) {
-          drawRoundRect(ctx, cols[7].x, yTop + 30, cumW, 5, 3);
+          drawRoundRect(ctx, cols[7].x, yTop + 31, cumW, 5, 3);
           ctx.fillStyle = "#ffffff";
           ctx.fill();
         }
@@ -2257,13 +2436,13 @@
         // Individual Odds + bar
         ctx.fillStyle = "#f4f4f5";
         ctx.font = `600 12px ${fontSans}`;
-        ctx.fillText(r.phaseOddsText, cols[8].x, yTop + 22);
-        drawRoundRect(ctx, cols[8].x, yTop + 30, 82, 5, 3);
+        ctx.fillText(r.phaseOddsText, cols[8].x, yTop + 23);
+        drawRoundRect(ctx, cols[8].x, yTop + 31, 82, 5, 3);
         ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
         ctx.fill();
         const indW = Math.max(0, Math.min(82, (r.phaseOddsPct / 100) * 82));
         if (indW > 0) {
-          drawRoundRect(ctx, cols[8].x, yTop + 30, indW, 5, 3);
+          drawRoundRect(ctx, cols[8].x, yTop + 31, indW, 5, 3);
           ctx.fillStyle = "#ffffff";
           ctx.fill();
         }
@@ -2286,7 +2465,7 @@
       return canvas;
     }
 
-    function buildSimpleCanvas() {
+    function buildSimpleCanvas(imgMap = null) {
       const s = state.simple;
       let totalChars = 0;
       let totalLcs = 0;
@@ -2323,7 +2502,7 @@
       const pad = 28;
       const width = 620;
       const headerH = 72;
-      const targetRowH = 26;
+      const targetRowH = 34;
       const targetsCardH = 44 + s.targets.length * targetRowH + 10;
       const resultsCardH = 286;
       const height = pad + headerH + resultsCardH + 14 + targetsCardH + pad;
@@ -2438,7 +2617,7 @@
 
       s.targets.forEach((t, idx) => {
         const rowTop = tgtY + 40 + idx * targetRowH;
-        const rowBase = rowTop + 17;
+        const rowBase = rowTop + 21;
         if (idx > 0) {
           ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
           ctx.beginPath();
@@ -2446,10 +2625,20 @@
           ctx.lineTo(pad + cardW - 18, rowTop);
           ctx.stroke();
         }
-        const name = (t.name || "").trim() || `Character ${idx + 1}`;
+        const rawName = (t.name || "").trim();
+        const name = rawName || `Character ${idx + 1}`;
+        const img = imgMap && rawName ? imgMap.get(rawName) : null;
+        let nameX = pad + 18;
+        let maxW = cardW - 140;
+        if (img) {
+          const pSize = 22;
+          drawPortraitSquare(ctx, img, nameX, rowTop + (targetRowH - pSize) / 2, pSize, 5);
+          nameX += pSize + 8;
+          maxW -= pSize + 8;
+        }
         ctx.fillStyle = "#f4f4f5";
         ctx.font = `500 12px ${fontSans}`;
-        ctx.fillText(truncateText(ctx, name, cardW - 140), pad + 18, rowBase);
+        ctx.fillText(truncateText(ctx, name, maxW), nameX, rowBase);
 
         const goal = formatGoalLabel(clamp(t.charCopies, 0, 7), clamp(t.lcCopies, 0, 5));
         ctx.fillStyle = "#9ca3af";
@@ -2478,37 +2667,29 @@
       modal.setAttribute("aria-hidden", "true");
     }
 
-    async function handleCopyImage() {
-      if (state.tab === "roadmap" && !parsePhaseKey(state.currentPhase)) {
-        showCopyStatus("Select Current Phase first");
-        return;
-      }
-      const canvas = state.tab === "roadmap" ? buildRoadmapCanvas() : buildSimpleCanvas();
-      if (!canvas) {
-        showCopyStatus(state.tab === "roadmap" && state.phases.length > 0 ? "No upcoming phases to copy" : "Add a phase first");
-        return;
-      }
-
-      const filename = state.tab === "roadmap" ? "hsr-warp-roadmap.png" : "hsr-warp-calculator.png";
+    async function exportCanvasToClipboardOrModal(canvas, filename) {
       let copied = false;
 
       if (navigator.clipboard && typeof navigator.clipboard.write === "function" && typeof ClipboardItem !== "undefined") {
-        // Pass a Blob Promise synchronously inside the click handler so Safari/Chrome keep the user gesture
+        // Test exportability first so a tainted canvas throws synchronously to the fallback handler
+        let testBlob = null;
         try {
-          const blobPromise = new Promise((resolve, reject) => {
-            canvas.toBlob(b => (b ? resolve(b) : reject(new Error("Blob failed"))), "image/png");
-          });
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": blobPromise })]);
-          copied = true;
-        } catch (err) {
-          // Fallback for browsers that require a resolved Blob in ClipboardItem
-          try {
-            const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-            if (blob) {
-              await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-              copied = true;
+          testBlob = await new Promise((resolve, reject) => {
+            try {
+              canvas.toBlob(b => (b ? resolve(b) : reject(new Error("Blob failed"))), "image/png");
+            } catch (e) {
+              reject(e);
             }
-          } catch (err2) {
+          });
+        } catch (err) {
+          if (err && err.name === "SecurityError") throw err;
+        }
+
+        if (testBlob) {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": testBlob })]);
+            copied = true;
+          } catch (err) {
             copied = false;
           }
         }
@@ -2518,6 +2699,35 @@
         showCopyStatus("Image copied!");
       } else {
         openShareImgModal(canvas.toDataURL("image/png"), filename);
+      }
+    }
+
+    async function handleCopyImage() {
+      if (state.tab === "roadmap" && !parsePhaseKey(state.currentPhase)) {
+        showCopyStatus("Select Current Phase first");
+        return;
+      }
+
+      const isRoadmap = state.tab === "roadmap";
+      const charNames = isRoadmap
+        ? state.phases.map(p => p.character)
+        : state.simple.targets.map(t => t.name);
+      const imgMap = await loadCanvasImages(charNames);
+
+      let canvas = isRoadmap ? buildRoadmapCanvas(imgMap) : buildSimpleCanvas(imgMap);
+      if (!canvas) {
+        showCopyStatus(isRoadmap && state.phases.length > 0 ? "No upcoming phases to copy" : "Add a phase first");
+        return;
+      }
+
+      const filename = isRoadmap ? "hsr-warp-roadmap.png" : "hsr-warp-calculator.png";
+      try {
+        await exportCanvasToClipboardOrModal(canvas, filename);
+      } catch (err) {
+        // On direct file:// opens, local images can taint the canvas; fall back cleanly to text-only export
+        canvas = isRoadmap ? buildRoadmapCanvas(null) : buildSimpleCanvas(null);
+        await exportCanvasToClipboardOrModal(canvas, filename);
+        showCopyStatus("Copied text-only (open via server/Vercel for portraits)");
       }
     }
 
@@ -2540,7 +2750,7 @@
             <button type="button" class="st-drop-btn" data-st-drop="${t.id}" aria-label="Choose projected character" aria-expanded="false" title="Choose projected character">&#9662;</button>
             <div class="st-drop-menu" role="listbox" aria-label="Projected characters">
               ${allProjected.map(name => `
-                <button type="button" class="st-drop-opt ${t.name === name ? "active" : ""}" data-st-pick-id="${t.id}" data-st-pick="${escapeAttr(name)}">${escapeHtml(name)}</button>
+                <button type="button" class="st-drop-opt ${t.name === name ? "active" : ""}" data-st-pick-id="${t.id}" data-st-pick="${escapeAttr(name)}">${renderCharFace(name, "char-face sm")}<span>${escapeHtml(name)}</span></button>
               `).join("")}
             </div>
           </div>
@@ -2704,7 +2914,7 @@
         charHint.textContent = "Projected character or custom";
         charGrid.innerHTML = [
           ...projected.map(name => `
-            <button type="button" class="ap-choice ${addPhaseState.characterMode === "projected" && addPhaseState.character === name ? "active" : ""}" data-ap-char="${escapeAttr(name)}">${escapeHtml(name)}</button>
+            <button type="button" class="ap-choice ${addPhaseState.characterMode === "projected" && addPhaseState.character === name ? "active" : ""}" data-ap-char="${escapeAttr(name)}">${renderCharFace(name)}<span>${escapeHtml(name)}</span></button>
           `),
           `<button type="button" class="ap-choice ${addPhaseState.characterMode === "custom" ? "active" : ""}" data-ap-char="__custom__">Custom</button>`
         ].join("");
@@ -2747,14 +2957,17 @@
     function renderLeaksTable() {
       const tbody = document.getElementById("leaksTableBody");
       if (!tbody) return;
+      const renderNames = list => list.map(name =>
+        `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:8px;white-space:nowrap;">${renderCharFace(name, "char-face sm")}<span>${escapeHtml(name)}</span></span>`
+      ).join("");
       tbody.innerHTML = VERSIONS.map(v => {
         const p1 = getProjectedChars(v, 1);
         const p2 = getProjectedChars(v, 2);
         return `
           <tr>
             <td class="num"><strong>${v}</strong></td>
-            <td>${p1.length ? p1.map(escapeHtml).join(" / ") : '<span style="color:var(--dim);">TBA</span>'}</td>
-            <td>${p2.length ? p2.map(escapeHtml).join(" / ") : '<span style="color:var(--dim);">TBA</span>'}</td>
+            <td>${p1.length ? renderNames(p1) : '<span style="color:var(--dim);">TBA</span>'}</td>
+            <td>${p2.length ? renderNames(p2) : '<span style="color:var(--dim);">TBA</span>'}</td>
           </tr>
         `;
       }).join("");
@@ -2800,8 +3013,9 @@
       document.querySelectorAll(".st-name-wrap.open, .rm-name-wrap.open").forEach(wrap => {
         if (wrap === exceptEl) return;
         wrap.classList.remove("open");
-        const btn = wrap.querySelector(".st-drop-btn, .rm-drop-btn");
-        if (btn) btn.setAttribute("aria-expanded", "false");
+        wrap.querySelectorAll("[data-st-drop], [data-rm-drop]").forEach(btn => {
+          btn.setAttribute("aria-expanded", "false");
+        });
       });
     }
 
@@ -3023,7 +3237,9 @@
         const willOpen = !wrap.classList.contains("open");
         closeAllDropdowns(wrap);
         wrap.classList.toggle("open", willOpen);
-        dropBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        wrap.querySelectorAll("[data-rm-drop]").forEach(btn => {
+          btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        });
         if (willOpen) positionRoadmapDropMenu(wrap);
         return;
       }
@@ -3033,10 +3249,19 @@
         e.stopPropagation();
         const ph = state.phases.find(p => p.id === pickBtn.dataset.rmPickId);
         if (ph) {
-          ph.characterMode = "projected";
-          ph.character = pickBtn.dataset.rmPick;
+          if (pickBtn.dataset.rmPick === "__custom__") {
+            ph.characterMode = "custom";
+            ph.character = "";
+          } else {
+            ph.characterMode = "projected";
+            ph.character = pickBtn.dataset.rmPick;
+          }
           closeAllDropdowns();
           render();
+          if (ph.characterMode === "custom") {
+            const inp = roadmapBody.querySelector(`input[data-char="${ph.id}"]`);
+            if (inp) inp.focus();
+          }
         }
         return;
       }
