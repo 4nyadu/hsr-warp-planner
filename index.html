@@ -601,7 +601,89 @@
       cursor: pointer;
     }
 
-    /* Assumptions Tooltip */
+    /* Add Phase Modal */
+    .ap-section {
+      margin-bottom: 14px;
+    }
+
+    .ap-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ap-ver-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    @media (max-width: 460px) {
+      .ap-ver-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .ap-half-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .ap-char-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ap-choice {
+      min-height: 36px;
+      padding: 7px 12px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ap-choice:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .ap-choice.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .ap-custom-wrap {
+      margin-top: 8px;
+    }
+
+    .ap-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    /* Assumptions & Leaks Info Tooltips */
     .info-tip {
       position: relative;
       display: inline-flex;
@@ -612,9 +694,9 @@
       width: 24px;
       height: 24px;
       border-radius: 999px;
+      border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
-      border: 1px solid var(--border);
       font-size: 12px;
       font-weight: 600;
       display: inline-flex;
@@ -622,63 +704,68 @@
       justify-content: center;
       cursor: pointer;
       padding: 0;
-      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+      line-height: 1;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
     }
 
-    .info-tip-btn:hover {
-      color: var(--text);
+    .info-tip-btn:hover,
+    .info-tip.open .info-tip-btn {
       border-color: var(--border-strong);
+      color: var(--text);
       background: var(--surface-2);
     }
 
-    .info-tip.open .info-tip-btn {
-      background: var(--accent);
-      color: var(--accent-ink);
-      border-color: var(--accent);
-    }
-
     .info-tip-card {
+      display: none;
       position: absolute;
       top: calc(100% + 8px);
       right: 0;
-      z-index: 60;
-      width: min(330px, calc(100vw - 32px));
+      z-index: 55;
+      width: 340px;
+      max-width: calc(100vw - 32px);
       background: var(--surface-2);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
       padding: 12px 14px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
-      opacity: 0;
-      visibility: hidden;
-      transform: translateY(-4px);
-      transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
-      pointer-events: none;
+      font-size: 12px;
+      color: var(--muted);
     }
 
     .info-tip.open .info-tip-card {
-      opacity: 1;
-      visibility: visible;
-      transform: translateY(0);
-      pointer-events: auto;
+      display: block;
     }
 
-    .info-tip-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text);
-      margin: 0 0 8px;
+    .info-tip-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      margin-bottom: 8px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .info-tip-close {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .info-tip-close:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
     }
 
     .info-tip-list {
       margin: 0;
       padding-left: 16px;
-      color: var(--muted);
-      font-size: 11.5px;
-      line-height: 1.5;
       display: flex;
       flex-direction: column;
       gap: 5px;
@@ -686,62 +773,48 @@
 
     .info-tip-list strong {
       color: var(--text);
-      font-weight: 500;
+      font-weight: 600;
     }
 
-    .info-tip-card.up-left {
+    .info-tip-card.leaks-card {
       top: auto;
       bottom: calc(100% + 8px);
       left: 0;
       right: auto;
-      width: min(440px, calc(100vw - 32px));
-      max-height: 70vh;
+      width: 440px;
+      max-height: 320px;
       overflow-y: auto;
-      transform: translateY(4px);
     }
 
     @media (max-width: 580px) {
-      .info-tip-card.up-left {
-        left: -94px;
+      .info-tip-card.leaks-card {
+        left: -108px;
+        width: min(360px, calc(100vw - 24px));
       }
     }
 
-    .info-tip.open .info-tip-card.up-left {
-      transform: translateY(0);
-    }
-
-    .leak-ref-table {
+    .leaks-table {
       width: 100%;
       min-width: 0;
       border-collapse: collapse;
       font-size: 11px;
-      line-height: 1.4;
     }
 
-    .leak-ref-table th {
-      padding: 5px 6px;
-      font-size: 10.5px;
-      color: var(--muted);
+    .leaks-table th,
+    .leaks-table td {
+      padding: 6px 8px;
       border-bottom: 1px solid var(--border);
       text-align: left;
-      white-space: nowrap;
-    }
-
-    .leak-ref-table td {
-      padding: 6px 6px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-      color: var(--muted);
-      font-size: 11px;
-    }
-
-    .leak-ref-table tr:last-child td {
-      border-bottom: 0;
-    }
-
-    .leak-ref-table td strong {
       color: var(--text);
+    }
+
+    .leaks-table th {
+      color: var(--muted);
       font-weight: 500;
+    }
+
+    .leaks-table tr:last-child td {
+      border-bottom: 0;
     }
   </style>
 </head>
@@ -750,25 +823,26 @@
     <header class="topbar">
       <div class="topbar-left">
         <h1 class="title">HSR Warp Planner</h1>
-        <div class="tabs" role="tablist">
-          <button class="tab-btn active" data-tab="roadmap">Roadmap Planner</button>
-          <button class="tab-btn" data-tab="simple">Simple Calculator</button>
-        </div>
+        <nav class="tabs" aria-label="Planner views">
+          <button type="button" class="tab-btn active" data-tab="roadmap">Roadmap Planner</button>
+          <button type="button" class="tab-btn" data-tab="simple">Simple Calculator</button>
+        </nav>
       </div>
       <div class="topbar-right">
         <div class="info-tip" id="roadmapAssumptionsTip">
-          <button type="button" class="info-tip-btn" aria-label="Roadmap Planner Assumptions" aria-expanded="false">?</button>
-          <div class="info-tip-card" role="dialog">
-            <div class="info-tip-title">
+          <button type="button" class="info-tip-btn" aria-label="Roadmap Planner assumptions" aria-expanded="false">?</button>
+          <div class="info-tip-card" role="dialog" aria-label="Roadmap Planner Assumptions">
+            <div class="info-tip-head">
               <span>Roadmap Planner Assumptions</span>
-              <button type="button" class="btn ghost sm info-tip-close" aria-label="Close">&times;</button>
+              <button type="button" class="info-tip-close" aria-label="Close">&times;</button>
             </div>
             <ul class="info-tip-list">
-              <li><strong>Starlight Refund:</strong> Automatically includes a fixed 7.5% average pull refund.</li>
-              <li><strong>Phase Split:</strong> Patch income is split 55% in Phase 1 and 45% in Phase 2 (e.g., as F2P with 78 base pulls, it assumes 43 pulls in Phase 1 and 35 pulls in Phase 2).</li>
-              <li><strong>Banner Rates:</strong> Character 56.25% featured rate (soft pity 74, +6%/pull, hard 90); Light Cone 78.125% featured rate (soft pity 66, +7%/pull, hard 80).</li>
-              <li><strong>Cumulative &amp; Individual Odds:</strong> Cumulative Odds show your overall chance of completing every goal up through that row; Individual Odds show your chance of hitting that specific phase's goal (given you completed prior phases). Starting pity &amp; guarantees apply once to your first matching banner.</li>
-              <li><strong>Skipped Phases:</strong> Income from phases between rows is automatically added to the next phase's Start pulls.</li>
+              <li><strong>Patch Income:</strong> Base pulls (F2P 78, Express 97, Express + Glory 105) plus up to 17 Endgame pulls (2,700 Jades), split <strong>55% P1 / 45% P2</strong>.</li>
+              <li><strong>Character Banner:</strong> 0.6% base rate, soft pity at 74 (+6%/pull), hard pity at 90, 56.25% featured rate.</li>
+              <li><strong>Light Cone Banner:</strong> 0.8% base rate, soft pity at 66 (+7%/pull), hard pity at 80, 78.125% featured rate.</li>
+              <li><strong>Starlight Refund:</strong> 7.5% average pull refund is automatically factored into phase costs.</li>
+              <li><strong>Cumulative Odds:</strong> Probability of succeeding on every planned phase from the start through that row.</li>
+              <li><strong>Individual Odds:</strong> Probability of succeeding on that specific phase given prior phases succeeded (or using that phase's saved &amp; earned pulls if earlier cumulative odds hit 0%).</li>
             </ul>
           </div>
         </div>
@@ -777,7 +851,7 @@
 
     <section id="roadmapView">
       <div class="controls-panel">
-        <div class="controls-row" id="accountControlsRow">
+        <div class="controls-row">
           <div class="field">
             <label for="startPulls">Starting Pulls</label>
             <input class="control num" type="number" id="startPulls" min="0" max="50000" step="1" />
@@ -788,7 +862,7 @@
           </div>
           <div class="field">
             <label for="initCharPity">Char Pity</label>
-            <input class="control num" type="number" id="initCharPity" min="0" max="89" step="1" />
+            <input class="control num" type="number" id="initCharPity" min="0" max="89" />
           </div>
           <div class="field">
             <label class="check-inline" for="initCharGuar">
@@ -798,7 +872,7 @@
           </div>
           <div class="field">
             <label for="initLcPity">LC Pity</label>
-            <input class="control num" type="number" id="initLcPity" min="0" max="79" step="1" />
+            <input class="control num" type="number" id="initLcPity" min="0" max="79" />
           </div>
           <div class="field">
             <label class="check-inline" for="initLcGuar">
@@ -814,41 +888,44 @@
             <select class="control" id="incomeTier">
               <option value="f2p">F2P (78 base)</option>
               <option value="express">Express Pass (97 base)</option>
-              <option value="glory">Express + Nameless Glory (105 base)</option>
-              <option value="custom">Custom</option>
+              <option value="glory">Express + Glory (105 base)</option>
+              <option value="custom">Custom Base</option>
             </select>
           </div>
+
           <div class="field" id="customIncomeField" style="display:none;">
             <label for="customIncomeVal">Custom Base</label>
             <input class="control num" type="number" id="customIncomeVal" min="0" max="5000" step="1" />
           </div>
-          <div class="field" id="endgameField">
-            <label>
+
+          <div class="field">
+            <label for="endgameSlider">
               <span>Endgame Cleared</span>
               <span class="num" id="endgameLabel">100% (+17)</span>
             </label>
             <div class="endgame-box">
-              <input type="range" id="endgameSlider" min="0" max="100" step="5" />
+              <input type="range" id="endgameSlider" min="0" max="100" step="1" />
               <div class="seg-mini">
                 <button type="button" id="egModeSlider" class="active">%</button>
                 <button type="button" id="egModeCustom">Custom</button>
               </div>
             </div>
-            <div class="popover" id="endgamePopover" style="display:none;">
+
+            <div class="popover right" id="endgamePopover" style="display:none;">
               <div class="popover-title">
-                <span>Custom Endgame</span>
-                <button type="button" class="btn ghost sm" id="closeEndgamePop">Close</button>
+                <span>Custom Endgame Clears</span>
+                <button type="button" class="btn sm" id="closeEndgamePop">Done</button>
               </div>
               <div class="pop-row">
-                <span>Memory of Chaos</span>
+                <label for="mocSelect">Memory of Chaos</label>
                 <select id="mocSelect"></select>
               </div>
               <div class="pop-row">
-                <span>Pure Fiction</span>
+                <label for="pfSelect">Pure Fiction</label>
                 <select id="pfSelect"></select>
               </div>
               <div class="pop-row">
-                <span>Apocalyptic Shadow</span>
+                <label for="asSelect">Apocalyptic Shadow</label>
                 <select id="asSelect"></select>
               </div>
               <div class="pop-foot num">
@@ -857,9 +934,10 @@
               </div>
             </div>
           </div>
+
           <div class="field">
             <label>Total Patch Income</label>
-            <div class="control num readonly-box" id="effectivePatchSummary">—</div>
+            <div class="control readonly-box num" id="effectivePatchSummary">95/patch</div>
           </div>
         </div>
       </div>
@@ -877,25 +955,26 @@
                 <th>Income</th>
                 <th>Top-Up</th>
                 <th>Avg Cost</th>
-                <th title="Cumulative probability of completing all goals up through this phase">Cumulative Odds</th>
-                <th title="Probability of completing this specific phase's goal (given prior phases succeeded)">Individual Odds</th>
+                <th>Cumulative Odds</th>
+                <th>Individual Odds</th>
                 <th></th>
               </tr>
             </thead>
             <tbody id="roadmapBody"></tbody>
           </table>
         </div>
+
         <div class="table-footer">
-          <div style="position:relative;display:inline-flex;align-items:center;gap:8px;">
-            <button type="button" class="btn primary sm" id="openAddPhaseBtn">+ Add Phase</button>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="btn primary" id="openAddPhaseBtn">+ Add Phase</button>
             <div class="info-tip">
-              <button type="button" class="info-tip-btn" aria-label="Projected 5.X Banner Leaks" aria-expanded="false">?</button>
-              <div class="info-tip-card up-left" role="dialog">
-                <div class="info-tip-title">
-                  <span>Projected 5.X Banner Leaks (Subject to Change)</span>
-                  <button type="button" class="btn ghost sm info-tip-close" aria-label="Close">&times;</button>
+              <button type="button" class="info-tip-btn" aria-label="5.X Projected Characters Reference" aria-expanded="false">?</button>
+              <div class="info-tip-card leaks-card" role="dialog" aria-label="5.X Projected Characters">
+                <div class="info-tip-head">
+                  <span>5.X Projected Characters</span>
+                  <button type="button" class="info-tip-close" aria-label="Close">&times;</button>
                 </div>
-                <table class="leak-ref-table">
+                <table class="leaks-table">
                   <thead>
                     <tr>
                       <th>Patch</th>
@@ -903,75 +982,8 @@
                       <th>Phase 2</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    <tr>
-                      <td class="num"><strong>5.0</strong></td>
-                      <td><strong>Firefly • Afterflare</strong></td>
-                      <td><strong>Hearthlorn</strong></td>
-                    </tr>
-                    <tr>
-                      <td class="num"><strong>5.1</strong></td>
-                      <td><strong>Berta III</strong></td>
-                      <td><strong>TBA</strong></td>
-                    </tr>
-                    <tr>
-                      <td class="num"><strong>5.2</strong></td>
-                      <td><strong>Kafka SP</strong></td>
-                      <td><strong>Obsidian</strong></td>
-                    </tr>
-                    <tr>
-                      <td class="num"><strong>5.3</strong></td>
-                      <td><strong>Dan Heng SP</strong></td>
-                      <td><strong>Xuanquan</strong></td>
-                    </tr>
-                    <tr>
-                      <td class="num"><strong>5.4</strong></td>
-                      <td><strong>March 7th SP</strong></td>
-                      <td><strong>TBA</strong></td>
-                    </tr>
-                    <tr>
-                      <td class="num"><strong>5.5</strong></td>
-                      <td><strong>Stephen Lloyd, Castorice SP</strong></td>
-                      <td><strong>TBA</strong></td>
-                    </tr>
-                    <tr>
-                      <td class="num"><strong>5.6</strong></td>
-                      <td><strong>Castorice SP, Opal, Durandal</strong></td>
-                      <td><strong>TBA</strong></td>
-                    </tr>
-                    <tr>
-                      <td class="num"><strong>5.7</strong></td>
-                      <td><strong>Terminus</strong></td>
-                      <td><strong>TBA</strong></td>
-                    </tr>
-                  </tbody>
+                  <tbody id="leaksTableBody"></tbody>
                 </table>
-              </div>
-            </div>
-            <div class="popover" id="addPhasePopover" style="display:none;bottom:calc(100% + 6px);top:auto;">
-              <div class="popover-title">Add Phase</div>
-              <div class="pop-row">
-                <span>Version</span>
-                <select id="newPhaseVer"></select>
-              </div>
-              <div class="pop-row">
-                <span>Half</span>
-                <select id="newPhaseHalf">
-                  <option value="1">Phase 1</option>
-                  <option value="2">Phase 2</option>
-                </select>
-              </div>
-              <div class="pop-row" id="newPhaseCharSelectRow">
-                <span>Character</span>
-                <select id="newPhaseCharSelect" style="width:150px;"></select>
-              </div>
-              <div class="pop-row" id="newPhaseCustomRow" style="display:none;">
-                <span>Custom</span>
-                <input class="cell-input" id="newPhaseChar" placeholder="Character name" style="width:150px;" />
-              </div>
-              <div style="display:flex;justify-content:flex-end;gap:6px;">
-                <button type="button" class="btn sm" id="cancelAddPhase">Cancel</button>
-                <button type="button" class="btn primary sm" id="confirmAddPhase">Add</button>
               </div>
             </div>
           </div>
@@ -1068,6 +1080,38 @@
       <div class="pop-foot num" style="margin-top:12px;">
         <span id="tuTotalPulls">+0 pulls</span>
         <span id="tuTotalUsd">$0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Phase Modal -->
+  <div class="modal-backdrop" id="addPhaseModal" aria-hidden="true">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-head">
+        <strong>Add Phase</strong>
+        <button type="button" class="btn ghost sm" id="closeAddPhaseBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="ap-section">
+        <div class="ap-label">Version</div>
+        <div class="ap-ver-grid num" id="apVerGrid"></div>
+      </div>
+      <div class="ap-section">
+        <div class="ap-label">Phase</div>
+        <div class="ap-half-grid" id="apHalfGrid"></div>
+      </div>
+      <div class="ap-section" style="margin-bottom:0;">
+        <div class="ap-label">
+          <span>Character</span>
+          <span id="apCharHint" style="font-weight:400;color:var(--dim);"></span>
+        </div>
+        <div class="ap-char-grid" id="apCharGrid"></div>
+        <div class="ap-custom-wrap" id="apCustomWrap" style="display:none;">
+          <input class="control" id="newPhaseChar" placeholder="Enter custom character name (optional)" />
+        </div>
+      </div>
+      <div class="ap-footer">
+        <button type="button" class="btn" id="cancelAddPhase">Cancel</button>
+        <button type="button" class="btn primary" id="confirmAddPhase">Add Phase</button>
       </div>
     </div>
   </div>
@@ -1177,6 +1221,12 @@
 
     let state = loadState();
     let activeTopupPhaseId = null;
+    let addPhaseState = {
+      version: "5.0",
+      half: 1,
+      characterMode: "projected",
+      character: "Firefly • Afterflare"
+    };
 
     // ---------- Helpers ----------
     function clamp(val, min, max) {
@@ -1789,28 +1839,97 @@
       modal.setAttribute("aria-hidden", "true");
     }
 
-    // ---------- Add Phase Popover Sync ----------
-    function syncNewPhaseCharControls() {
-      const ver = document.getElementById("newPhaseVer").value;
-      const half = Number(document.getElementById("newPhaseHalf").value);
-      const projected = getProjectedChars(ver, half);
-      const selRow = document.getElementById("newPhaseCharSelectRow");
-      const sel = document.getElementById("newPhaseCharSelect");
-      const customRow = document.getElementById("newPhaseCustomRow");
+    // ---------- Add Phase Modal ----------
+    function selectAddPhaseSlot(version, half) {
+      addPhaseState.version = version;
+      addPhaseState.half = half;
+      const projected = getProjectedChars(version, half);
+      if (projected.length > 0) {
+        addPhaseState.characterMode = "projected";
+        addPhaseState.character = projected[0];
+      } else {
+        addPhaseState.characterMode = "custom";
+        addPhaseState.character = "";
+      }
+    }
+
+    function openAddPhaseModal() {
+      selectAddPhaseSlot("5.0", 1);
+      renderAddPhaseModal();
+      const modal = document.getElementById("addPhaseModal");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeAddPhaseModal() {
+      const modal = document.getElementById("addPhaseModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    function renderAddPhaseModal(focusCustom = false) {
+      const verGrid = document.getElementById("apVerGrid");
+      const halfGrid = document.getElementById("apHalfGrid");
+      const charGrid = document.getElementById("apCharGrid");
+      const charHint = document.getElementById("apCharHint");
+      const customWrap = document.getElementById("apCustomWrap");
       const customInput = document.getElementById("newPhaseChar");
 
+      verGrid.innerHTML = VERSIONS.map(v => `
+        <button type="button" class="ap-choice ${addPhaseState.version === v ? "active" : ""}" data-ap-ver="${v}">${v}</button>
+      `).join("");
+
+      halfGrid.innerHTML = [1, 2].map(h => `
+        <button type="button" class="ap-choice ${addPhaseState.half === h ? "active" : ""}" data-ap-half="${h}">Phase ${h}</button>
+      `).join("");
+
+      const projected = getProjectedChars(addPhaseState.version, addPhaseState.half);
+      const isCustom = addPhaseState.characterMode === "custom" || projected.length === 0;
+
       if (projected.length === 0) {
-        selRow.style.display = "none";
-        customRow.style.display = "flex";
-        customInput.value = "";
+        charHint.textContent = "No projected character — enter custom name";
+        charGrid.innerHTML = `
+          <button type="button" class="ap-choice active" data-ap-char="__custom__">Custom</button>
+        `;
       } else {
-        selRow.style.display = "flex";
-        sel.innerHTML = projected.map(name => `<option value="${escapeAttr(name)}">${escapeHtml(name)}</option>`).join("")
-          + `<option value="__custom__">Custom...</option>`;
-        sel.value = projected[0];
-        customRow.style.display = "none";
+        charHint.textContent = "Projected character or custom";
+        charGrid.innerHTML = projected.map(name => `
+          <button type="button" class="ap-choice ${!isCustom && addPhaseState.character === name ? "active" : ""}" data-ap-char="${escapeAttr(name)}">${escapeHtml(name)}</button>
+        `).join("") + `
+          <button type="button" class="ap-choice ${isCustom ? "active" : ""}" data-ap-char="__custom__">Custom</button>
+        `;
+      }
+
+      customWrap.style.display = isCustom ? "" : "none";
+      if (isCustom) {
+        if (document.activeElement !== customInput) {
+          customInput.value = addPhaseState.character;
+        }
+        if (focusCustom) customInput.focus();
+      } else {
         customInput.value = "";
       }
+    }
+
+    function confirmAddPhase() {
+      const isCustom = addPhaseState.characterMode === "custom";
+      const character = isCustom
+        ? document.getElementById("newPhaseChar").value.trim()
+        : addPhaseState.character;
+
+      state.phases.push({
+        id: uid("ph"),
+        version: addPhaseState.version,
+        half: addPhaseState.half,
+        character,
+        characterMode: isCustom ? "custom" : "projected",
+        charCopies: isCustom ? 0 : 1,
+        lcCopies: 0,
+        topups: {}
+      });
+      sortPhases();
+      closeAddPhaseModal();
+      render();
     }
 
     // ---------- Init & Events ----------
@@ -1830,10 +1949,24 @@
         `<option value="${i}">${i} / 12★ (${i * 75} Jade)</option>`
       ).join("");
 
-      // Add Phase version select
-      const verSel = document.getElementById("newPhaseVer");
-      verSel.innerHTML = buildVersionOptions("5.0");
-      syncNewPhaseCharControls();
+      renderLeaksTable();
+    }
+
+    function renderLeaksTable() {
+      const tbody = document.getElementById("leaksTableBody");
+      if (!tbody) return;
+      const leakVersions = ["5.0", "5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7"];
+      const renderSlot = (chars) => {
+        if (!chars || chars.length === 0) return "<strong>TBA</strong>";
+        return chars.map(name => `<strong>${escapeHtml(name)}</strong>`).join(" / ");
+      };
+      tbody.innerHTML = leakVersions.map(v => `
+        <tr>
+          <td class="num"><strong>${v}</strong></td>
+          <td>${renderSlot(getProjectedChars(v, 1))}</td>
+          <td>${renderSlot(getProjectedChars(v, 2))}</td>
+        </tr>
+      `).join("");
     }
 
     function bindNumericInput(id, min, max, setter) {
@@ -1882,7 +2015,6 @@
 
       // Endgame slider & custom popover
       const egPop = document.getElementById("endgamePopover");
-      const addPop = document.getElementById("addPhasePopover");
 
       function closeAllInfoTips() {
         document.querySelectorAll(".info-tip.open").forEach(tip => {
@@ -1903,7 +2035,6 @@
             const willOpen = !tip.classList.contains("open");
             closeAllInfoTips();
             egPop.style.display = "none";
-            addPop.style.display = "none";
             if (willOpen) {
               tip.classList.add("open");
               btn.setAttribute("aria-expanded", "true");
@@ -1960,73 +2091,63 @@
         render();
       });
 
-      // Add Phase popover
+      // Add Phase modal
       document.getElementById("openAddPhaseBtn").addEventListener("click", e => {
         e.stopPropagation();
         closeAllInfoTips();
-        const isOpen = addPop.style.display === "block";
-        if (!isOpen) {
-          document.getElementById("newPhaseVer").value = "5.0";
-          document.getElementById("newPhaseHalf").value = "1";
-          syncNewPhaseCharControls();
-          addPop.style.display = "block";
-        } else {
-          addPop.style.display = "none";
+        egPop.style.display = "none";
+        openAddPhaseModal();
+      });
+
+      const addPhaseModal = document.getElementById("addPhaseModal");
+      addPhaseModal.addEventListener("click", e => {
+        if (e.target.id === "addPhaseModal") {
+          closeAddPhaseModal();
+          return;
+        }
+        const verBtn = e.target.closest("[data-ap-ver]");
+        if (verBtn) {
+          selectAddPhaseSlot(verBtn.dataset.apVer, addPhaseState.half);
+          renderAddPhaseModal();
+          return;
+        }
+        const halfBtn = e.target.closest("[data-ap-half]");
+        if (halfBtn) {
+          const half = Number(halfBtn.dataset.apHalf) === 2 ? 2 : 1;
+          selectAddPhaseSlot(addPhaseState.version, half);
+          renderAddPhaseModal();
+          return;
+        }
+        const charBtn = e.target.closest("[data-ap-char]");
+        if (charBtn) {
+          const val = charBtn.dataset.apChar;
+          if (val === "__custom__") {
+            if (addPhaseState.characterMode !== "custom") {
+              addPhaseState.characterMode = "custom";
+              addPhaseState.character = "";
+            }
+            renderAddPhaseModal(true);
+          } else {
+            addPhaseState.characterMode = "projected";
+            addPhaseState.character = val;
+            renderAddPhaseModal();
+          }
         }
       });
-      addPop.addEventListener("click", e => e.stopPropagation());
 
-      document.getElementById("newPhaseVer").addEventListener("change", syncNewPhaseCharControls);
-      document.getElementById("newPhaseHalf").addEventListener("change", syncNewPhaseCharControls);
-      document.getElementById("newPhaseCharSelect").addEventListener("change", e => {
-        const isCustom = e.target.value === "__custom__";
-        document.getElementById("newPhaseCustomRow").style.display = isCustom ? "flex" : "none";
-        if (isCustom) document.getElementById("newPhaseChar").focus();
+      document.getElementById("newPhaseChar").addEventListener("input", e => {
+        addPhaseState.characterMode = "custom";
+        addPhaseState.character = e.target.value;
       });
       document.getElementById("newPhaseChar").addEventListener("keydown", e => {
         if (e.key === "Enter") {
           e.preventDefault();
-          document.getElementById("confirmAddPhase").click();
+          confirmAddPhase();
         }
       });
-      document.getElementById("cancelAddPhase").addEventListener("click", () => {
-        addPop.style.display = "none";
-      });
-      document.getElementById("confirmAddPhase").addEventListener("click", () => {
-        const version = document.getElementById("newPhaseVer").value;
-        const half = Number(document.getElementById("newPhaseHalf").value) === 2 ? 2 : 1;
-        const projected = getProjectedChars(version, half);
-        let character = "";
-        let characterMode = "custom";
-
-        if (projected.length > 0) {
-          const selVal = document.getElementById("newPhaseCharSelect").value;
-          if (selVal === "__custom__") {
-            character = document.getElementById("newPhaseChar").value.trim();
-            characterMode = "custom";
-          } else {
-            character = selVal;
-            characterMode = "projected";
-          }
-        } else {
-          character = document.getElementById("newPhaseChar").value.trim();
-          characterMode = "custom";
-        }
-
-        state.phases.push({
-          id: uid("ph"),
-          version,
-          half,
-          character,
-          characterMode,
-          charCopies: characterMode === "custom" ? 0 : 1,
-          lcCopies: 0,
-          topups: {}
-        });
-        sortPhases();
-        addPop.style.display = "none";
-        render();
-      });
+      document.getElementById("cancelAddPhase").addEventListener("click", closeAddPhaseModal);
+      document.getElementById("closeAddPhaseBtn").addEventListener("click", closeAddPhaseModal);
+      document.getElementById("confirmAddPhase").addEventListener("click", confirmAddPhase);
 
       // Roadmap table delegation
       const tbody = document.getElementById("roadmapBody");
@@ -2236,16 +2357,15 @@
       // Global click to close popovers
       document.addEventListener("click", () => {
         egPop.style.display = "none";
-        addPop.style.display = "none";
         closeAllInfoTips();
       });
 
       document.addEventListener("keydown", e => {
         if (e.key === "Escape") {
           egPop.style.display = "none";
-          addPop.style.display = "none";
           closeAllInfoTips();
           closeTopupModal();
+          closeAddPhaseModal();
         }
       });
     }
