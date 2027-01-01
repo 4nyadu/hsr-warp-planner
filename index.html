@@ -382,7 +382,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 920px;
+      min-width: 1030px;
     }
 
     th {
@@ -428,7 +428,7 @@
     .neg { color: var(--danger); }
 
     .odds-bar {
-      width: 72px;
+      width: 64px;
       height: 5px;
       background: rgba(255, 255, 255, 0.12);
       border-radius: 999px;
@@ -446,9 +446,21 @@
       padding: 10px 12px;
       border-top: 1px solid var(--border);
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       position: relative;
+    }
+
+    .roadmap-total-spent {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .roadmap-total-spent strong {
+      color: var(--text);
+      font-weight: 600;
     }
 
     /* Simple Calculator */
@@ -755,7 +767,7 @@
               <li><strong>Starlight Refund:</strong> Automatically includes a fixed 7.5% average pull refund.</li>
               <li><strong>Phase Split:</strong> Patch income is split 55% in Phase 1 and 45% in Phase 2 (e.g., as F2P with 78 base pulls, it assumes 43 pulls in Phase 1 and 35 pulls in Phase 2).</li>
               <li><strong>Banner Rates:</strong> Character 56.25% featured rate (soft pity 74, +6%/pull, hard 90); Light Cone 78.125% featured rate (soft pity 66, +7%/pull, hard 80).</li>
-              <li><strong>Cumulative Odds:</strong> Carries the full remaining-pull distribution across phases; starting pity &amp; guarantees apply once to your first matching banner.</li>
+              <li><strong>Cumulative &amp; Individual Odds:</strong> Cumulative Odds show your overall chance of completing every goal up through that row; Individual Odds show your chance of hitting that specific phase's goal (given you completed prior phases). Starting pity &amp; guarantees apply once to your first matching banner.</li>
               <li><strong>Skipped Phases:</strong> Income from phases between rows is automatically added to the next phase's Start pulls.</li>
             </ul>
           </div>
@@ -865,7 +877,8 @@
                 <th>Income</th>
                 <th>Top-Up</th>
                 <th>Avg Cost</th>
-                <th title="Cumulative probability of completing all goals up through this phase">Odds</th>
+                <th title="Cumulative probability of completing all goals up through this phase">Cumulative Odds</th>
+                <th title="Probability of completing this specific phase's goal (given prior phases succeeded)">Individual Odds</th>
                 <th></th>
               </tr>
             </thead>
@@ -962,6 +975,7 @@
               </div>
             </div>
           </div>
+          <div class="roadmap-total-spent num" id="roadmapTotalSpent" style="display:none;"></div>
         </div>
       </div>
     </section>
@@ -1178,6 +1192,12 @@
 
     function uid(prefix = "id") {
       return prefix + "_" + Math.random().toString(36).slice(2, 9);
+    }
+
+    function formatOddsPct(oddsPct) {
+      if (oddsPct >= 99.95) return "100%";
+      if (oddsPct < 0.05 && oddsPct > 0) return "<0.1%";
+      return `${oddsPct.toFixed(1)}%`;
     }
 
     function escapeAttr(str) {
@@ -1497,14 +1517,19 @@
 
     function renderRoadmapTable(patch) {
       const tbody = document.getElementById("roadmapBody");
+      const totalSpentEl = document.getElementById("roadmapTotalSpent");
       if (state.phases.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="10" style="text-align:center;color:var(--muted);padding:26px 12px;">
+            <td colspan="11" style="text-align:center;color:var(--muted);padding:26px 12px;">
               No phases planned yet. Click <strong>+ Add Phase</strong> below to start.
             </td>
           </tr>
         `;
+        if (totalSpentEl) {
+          totalSpentEl.style.display = "none";
+          totalSpentEl.innerHTML = "";
+        }
         return;
       }
 
@@ -1512,10 +1537,12 @@
         + Math.floor(clamp(Number(state.startJades) || 0, 0, 8000000) / 160);
 
       let runningAvgPulls = initPulls;
+      let totalAvgCost = 0;
       let remDist = new Float64Array(initPulls + 1);
       remDist[initPulls] = 1.0;
 
       let prevPhaseIdx = -1;
+      let prevCumOdds = 1.0;
       let usedCharInit = false;
       let usedLcInit = false;
 
@@ -1556,6 +1583,7 @@
         const rawPmf = combinedGoalPmf(charCopies, lcCopies, rowCharPity, rowCharGuar, rowLcPity, rowLcGuar);
         const netPmf = scaleCostPmfForRefund(rawPmf, ROADMAP_STARLIGHT_REFUND);
         const avgCost = Math.round(expectedValue(netPmf));
+        totalAvgCost += avgCost;
 
         const startDisplay = Math.round(runningAvgPulls + skippedIncome);
         runningAvgPulls = startDisplay + phaseIncome + tu.pulls - avgCost;
@@ -1563,8 +1591,16 @@
         const addedThisRow = skippedIncome + phaseIncome + tu.pulls;
         const step = advanceRemainingDist(remDist, addedThisRow, netPmf);
         remDist = step.nextDist;
-        const oddsPct = step.odds * 100;
-        const oddsText = oddsPct >= 99.95 ? "100%" : (oddsPct < 0.05 && oddsPct > 0 ? "<0.1%" : `${oddsPct.toFixed(1)}%`);
+        const cumOdds = step.odds;
+        const phaseOdds = prevCumOdds > 1e-12
+          ? Math.min(1, cumOdds / prevCumOdds)
+          : cdfAt(netPmf, addedThisRow);
+        prevCumOdds = cumOdds;
+
+        const phaseOddsPct = phaseOdds * 100;
+        const cumOddsPct = cumOdds * 100;
+        const phaseOddsText = formatOddsPct(phaseOddsPct);
+        const cumOddsText = formatOddsPct(cumOddsPct);
 
         const projected = getProjectedChars(ph.version, ph.half);
         const isCustomChar = ph.characterMode === "custom" || projected.length === 0 || !projected.includes(ph.character);
@@ -1616,8 +1652,12 @@
             </td>
             <td class="num">${avgCost}</td>
             <td class="num">
-              <div>${oddsText}</div>
-              <div class="odds-bar"><i style="width:${Math.min(100, Math.max(0, oddsPct)).toFixed(1)}%;"></i></div>
+              <div>${cumOddsText}</div>
+              <div class="odds-bar"><i style="width:${Math.min(100, Math.max(0, cumOddsPct)).toFixed(1)}%;"></i></div>
+            </td>
+            <td class="num">
+              <div>${phaseOddsText}</div>
+              <div class="odds-bar"><i style="width:${Math.min(100, Math.max(0, phaseOddsPct)).toFixed(1)}%;"></i></div>
             </td>
             <td style="text-align:right;">
               <button type="button" class="btn danger-ghost sm" data-del="${ph.id}" title="Delete phase">&times;</button>
@@ -1627,6 +1667,11 @@
       }).join("");
 
       tbody.innerHTML = rowsHtml;
+
+      if (totalSpentEl) {
+        totalSpentEl.style.display = "";
+        totalSpentEl.innerHTML = `Total Pulls Spent (Avg): <strong>${totalAvgCost.toLocaleString()} pulls</strong>`;
+      }
     }
 
     function renderSimple() {
@@ -1677,8 +1722,7 @@
       const netPmf = scaleCostPmfForRefund(rawPmf, refund);
 
       const odds = cdfAt(netPmf, totalPulls) * 100;
-      const oddsText = odds >= 99.95 ? "100%" : (odds < 0.05 && odds > 0 ? "<0.1%" : `${odds.toFixed(1)}%`);
-      document.getElementById("sOdds").textContent = oddsText;
+      document.getElementById("sOdds").textContent = formatOddsPct(odds);
       document.getElementById("sOddsBar").style.width = `${Math.min(100, Math.max(0, odds)).toFixed(1)}%`;
 
       const pcts = [
