@@ -544,6 +544,87 @@
       align-items: center;
     }
 
+    .st-name-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .st-name-input {
+      height: 32px;
+      padding-right: 28px;
+    }
+
+    .st-drop-btn {
+      position: absolute;
+      right: 3px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 26px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      padding: 0;
+    }
+
+    .st-drop-btn:hover,
+    .st-name-wrap.open .st-drop-btn {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .st-drop-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 45;
+      max-height: 210px;
+      overflow-y: auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .st-name-wrap.open .st-drop-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .st-drop-opt {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-radius: 4px;
+      color: var(--text);
+      font-size: 12px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .st-drop-opt:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .st-drop-opt.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
     .simple-targets-foot {
       margin-top: 4px;
       display: flex;
@@ -1269,6 +1350,20 @@
       return PROJECTED_LEAKS[`${version}-${half}`] || [];
     }
 
+    function getAllProjectedChars() {
+      const seen = new Set();
+      const list = [];
+      for (const chars of Object.values(PROJECTED_LEAKS)) {
+        for (const name of chars) {
+          if (!seen.has(name)) {
+            seen.add(name);
+            list.push(name);
+          }
+        }
+      }
+      return list;
+    }
+
     function getPhaseOrder(version, half) {
       const vi = VERSIONS.indexOf(version);
       return (vi >= 0 ? vi : 0) * 2 + (Number(half) === 2 ? 1 : 0);
@@ -1735,9 +1830,18 @@
       document.getElementById("sStarlight").value = String(s.starlight);
 
       const listEl = document.getElementById("simpleTargetsList");
+      const allProjected = getAllProjectedChars();
       listEl.innerHTML = s.targets.map((t, idx) => `
         <div class="simple-target-row">
-          <input class="control" style="height:32px;" data-st-name="${t.id}" value="${escapeAttr(t.name)}" placeholder="Character ${idx + 1}" />
+          <div class="st-name-wrap">
+            <input class="control st-name-input" data-st-name="${t.id}" value="${escapeAttr(t.name)}" placeholder="Character ${idx + 1}" />
+            <button type="button" class="st-drop-btn" data-st-drop="${t.id}" aria-label="Choose projected character" aria-expanded="false" title="Choose projected character">&#9662;</button>
+            <div class="st-drop-menu" role="listbox" aria-label="Projected characters">
+              ${allProjected.map(name => `
+                <button type="button" class="st-drop-opt ${t.name === name ? "active" : ""}" data-st-pick-id="${t.id}" data-st-pick="${escapeAttr(name)}">${escapeHtml(name)}</button>
+              `).join("")}
+            </div>
+          </div>
           <select class="control" style="height:32px;" data-st-char="${t.id}">
             ${buildEidolonOptions(clamp(t.charCopies, 0, 7))}
           </select>
@@ -2020,6 +2124,14 @@
         document.querySelectorAll(".info-tip.open").forEach(tip => {
           tip.classList.remove("open");
           const btn = tip.querySelector(".info-tip-btn");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        });
+      }
+
+      function closeAllSimpleDrops() {
+        document.querySelectorAll(".st-name-wrap.open").forEach(wrap => {
+          wrap.classList.remove("open");
+          const btn = wrap.querySelector(".st-drop-btn");
           if (btn) btn.setAttribute("aria-expanded", "false");
         });
       }
@@ -2347,6 +2459,30 @@
         }
       });
       simpleList.addEventListener("click", e => {
+        const dropBtn = e.target.closest("[data-st-drop]");
+        if (dropBtn) {
+          e.stopPropagation();
+          const wrap = dropBtn.closest(".st-name-wrap");
+          const willOpen = wrap && !wrap.classList.contains("open");
+          closeAllSimpleDrops();
+          if (wrap && willOpen) {
+            wrap.classList.add("open");
+            dropBtn.setAttribute("aria-expanded", "true");
+          }
+          return;
+        }
+
+        const pickBtn = e.target.closest("[data-st-pick]");
+        if (pickBtn) {
+          e.stopPropagation();
+          const t = state.simple.targets.find(x => x.id === pickBtn.dataset.stPickId);
+          if (t) {
+            t.name = pickBtn.dataset.stPick;
+            render();
+          }
+          return;
+        }
+
         const delBtn = e.target.closest("[data-st-del]");
         if (delBtn && state.simple.targets.length > 1) {
           state.simple.targets = state.simple.targets.filter(x => x.id !== delBtn.dataset.stDel);
@@ -2358,12 +2494,14 @@
       document.addEventListener("click", () => {
         egPop.style.display = "none";
         closeAllInfoTips();
+        closeAllSimpleDrops();
       });
 
       document.addEventListener("keydown", e => {
         if (e.key === "Escape") {
           egPop.style.display = "none";
           closeAllInfoTips();
+          closeAllSimpleDrops();
           closeTopupModal();
           closeAddPhaseModal();
         }
