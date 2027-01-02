@@ -1674,7 +1674,7 @@
               <li>Patch Income: Base pulls (F2P 74, Lunite Sub 99, Lunite &amp; Podcast 108) plus up to 13 Endgame pulls (2,000 Astrite: ToA 800, Whimpering Wastes 800, Endstate Matrix 400), split 60% P1 / 40% P2. Income starts accruing from your selected Current Phase, and any skipped phases save automatically.</li>
               <li>Resonator Convene: 0.8% base rate, soft pity at 66, hard pity at 80, 50/50 featured rate.</li>
               <li>Weapon Convene: 0.8% base rate, soft pity at 66, hard pity at 80, 100% guaranteed featured weapon.</li>
-              <li>Afterglow Coral: 6% average pull refund is automatically factored into roadmap phase costs.</li>
+              <li>Afterglow Coral: Not factored into roadmap odds (0% refund assumed), leaving coral free for Wavebands or bonus pulls.</li>
               <li>Cumulative Odds: Probability of succeeding on every planned phase from the start through that row.</li>
               <li>Individual Odds: Probability of succeeding on that specific phase given prior phases succeeded (or using that phase's saved &amp; earned pulls if earlier cumulative odds hit 0%).</li>
             </ul>
@@ -2054,7 +2054,7 @@
     const PHASE_SPLIT = { 1: 0.60, 2: 0.40 };
     const CHAR_RATE = 0.50; // exact 50/50 featured Resonator rate
     const LC_RATE = 1.0;    // Featured Weapon convene is 100% guaranteed
-    const ROADMAP_STARLIGHT_REFUND = 0.06; // ~6% Afterglow Coral refund
+    const ROADMAP_STARLIGHT_REFUND = 0; // Afterglow Coral excluded by default (often saved for Wavebands)
     const STORAGE_KEY = "wuwa_convene_planner_state_v1";
     const SAVE_ID_KEY = "wuwa_convene_planner_save_id_v1";
     const SYNC_HASH_KEY = "wuwa_convene_planner_sync_hash_v1";
@@ -2163,7 +2163,7 @@
           charGuar: false,
           lcPity: 0,
           lcGuar: true,
-          starlight: 0.06,
+          starlight: 0,
           targets: [
             { id: "t1", name: "Resonator 1", charCopies: 1, lcCopies: 1 }
           ]
