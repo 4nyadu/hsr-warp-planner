@@ -1655,12 +1655,12 @@
           <span>Save / Load</span>
           <span class="save-id-dot" id="saveIdDot" aria-hidden="true"></span>
         </button>
-        <button type="button" class="btn sm" id="sharePlanBtn" title="Create a shareable link with a Discord image embed">
+        <button type="button" class="btn sm" id="sharePlanBtn" title="Copy a shareable link with a Discord image embed">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
             <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
           </svg>
-          <span>Share</span>
+          <span>Share Plan</span>
         </button>
         <div class="info-tip" id="roadmapAssumptionsTip">
           <button type="button" class="info-tip-btn" aria-label="Roadmap Planner assumptions" aria-expanded="false">?</button>
@@ -1955,6 +1955,14 @@
     <button type="button" class="btn sm primary" id="undoDeleteBtn">Undo</button>
   </div>
 
+  <!-- Share Link Toast -->
+  <div class="undo-toast" id="shareToast" role="status" aria-live="polite" style="padding:8px 14px;">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="shareToastMsg">Share link copied</span>
+  </div>
+
   <!-- Add Phase Modal -->
   <div class="modal-backdrop" id="addPhaseModal" aria-hidden="true">
     <div class="modal" style="max-width:540px;">
@@ -2055,6 +2063,8 @@
     const STORAGE_KEY = "hsr_warp_planner_state_v1";
     const SAVE_ID_KEY = "hsr_warp_planner_save_id_v1";
     const SYNC_HASH_KEY = "hsr_warp_planner_sync_hash_v1";
+    const LAST_SHARE_KEY = "hsr_warp_planner_last_share_v1";
+    const SHARE_CACHE_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 25; // 25 days (inside 30-day TTL)
     const PLAN_ID_REGEX = /^[a-z0-9][a-z0-9_-]{1,39}$/;
 
     const PROJECTED_LEAKS = {
@@ -3537,7 +3547,18 @@
       shareImgFilename = filename || "hsr-warp-roadmap.png";
       shareLinkUrl = linkUrl || "";
 
-      document.getElementById("shareImgPreview").src = shareImgDataUrl;
+      const previewImg = document.getElementById("shareImgPreview");
+      const previewWrap = previewImg ? previewImg.parentElement : null;
+      const downloadBtn = document.getElementById("downloadShareImgBtn");
+      if (previewImg) {
+        if (shareImgDataUrl) {
+          previewImg.src = shareImgDataUrl;
+        } else {
+          previewImg.removeAttribute("src");
+        }
+      }
+      if (previewWrap) previewWrap.style.display = shareImgDataUrl ? "" : "none";
+      if (downloadBtn) downloadBtn.style.display = shareImgDataUrl ? "" : "none";
       const linkSection = document.getElementById("shareLinkSection");
       const linkInput = document.getElementById("shareLinkInput");
       const copyBtn = document.getElementById("copyShareLinkBtn");
@@ -3658,19 +3679,73 @@
       }
     }
 
+    function getCachedShareUrl(hash) {
+      try {
+        const raw = localStorage.getItem(LAST_SHARE_KEY);
+        if (!raw) return "";
+        const entry = JSON.parse(raw);
+        if (entry && entry.hash === hash && typeof entry.url === "string" && entry.url && (Date.now() - (Number(entry.ts) || 0) < SHARE_CACHE_MAX_AGE_MS)) {
+          return entry.url;
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    function setCachedShareUrl(hash, url) {
+      try {
+        localStorage.setItem(LAST_SHARE_KEY, JSON.stringify({ hash, url, ts: Date.now() }));
+      } catch (e) {}
+    }
+
+    let shareToastTimer = null;
+    function showShareToast(msg, isOk = true, duration = 3500) {
+      const toast = document.getElementById("shareToast");
+      const msgEl = document.getElementById("shareToastMsg");
+      if (!toast || !msgEl) return;
+      const undoToast = document.getElementById("undoToast");
+      if (undoToast) undoToast.classList.remove("open");
+      const icon = toast.querySelector("svg");
+      if (icon) icon.style.display = isOk ? "" : "none";
+      msgEl.textContent = msg;
+      toast.classList.add("open");
+      clearTimeout(shareToastTimer);
+      shareToastTimer = setTimeout(() => {
+        toast.classList.remove("open");
+      }, duration);
+    }
+
     async function handleSharePlan() {
       if (state.tab === "roadmap" && !parsePhaseKey(state.currentPhase)) {
-        showCopyStatus("Select Current Phase first");
+        showShareToast("Select Current Phase first", false);
         return;
       }
 
       const btn = document.getElementById("sharePlanBtn");
       const prevDisabled = btn ? btn.disabled : false;
       if (btn) btn.disabled = true;
-      showCopyStatus("Creating share link...");
 
       try {
         const isRoadmap = state.tab === "roadmap";
+        const planHash = getCurrentStateHash();
+
+        if (location.protocol !== "file:") {
+          const cachedUrl = getCachedShareUrl(planHash);
+          if (cachedUrl) {
+            const copied = await copyTextToClipboard(cachedUrl);
+            if (copied) {
+              showShareToast("Share link copied");
+            } else {
+              openSharePlanModal({
+                previewUrl: "",
+                linkUrl: cachedUrl,
+                note: "Copy the link below to share your plan (expires after 30 days).",
+                filename: isRoadmap ? "hsr-warp-roadmap.png" : "hsr-warp-calculator.png"
+              });
+            }
+            return;
+          }
+        }
+
         const charNames = isRoadmap
           ? state.phases.map(p => p.character)
           : state.simple.targets.map(t => t.name);
@@ -3682,7 +3757,7 @@
 
         let canvas = isRoadmap ? buildRoadmapCanvas(imgMap, uiIcons) : buildSimpleCanvas(imgMap, uiIcons);
         if (!canvas) {
-          showCopyStatus(isRoadmap && state.phases.length > 0 ? "No upcoming phases to share" : "Add a phase first");
+          showShareToast(isRoadmap && state.phases.length > 0 ? "No upcoming phases to share" : "Add a phase first", false);
           return;
         }
 
@@ -3699,7 +3774,6 @@
         }
 
         if (location.protocol === "file:") {
-          showCopyStatus("");
           openSharePlanModal({
             previewUrl,
             linkUrl: "",
@@ -3720,16 +3794,20 @@
           throw new Error(data.error || `Share failed (HTTP ${resp.status}).`);
         }
 
+        setCachedShareUrl(planHash, data.url);
         const copied = await copyTextToClipboard(data.url);
-        showCopyStatus(copied ? "Share link copied!" : "Share link ready!");
-        openSharePlanModal({
-          previewUrl,
-          linkUrl: data.url,
-          note: "Paste this link in Discord for an image embed preview. Clicking the link loads the plan temporarily without overwriting anyone's saved data. Links expire after 30 days.",
-          filename
-        });
+        if (copied) {
+          showShareToast("Share link copied");
+        } else {
+          openSharePlanModal({
+            previewUrl,
+            linkUrl: data.url,
+            note: "Copy the link below to share your plan in Discord with an image embed (expires after 30 days).",
+            filename
+          });
+        }
       } catch (err) {
-        showCopyStatus(err.message || "Could not create share link");
+        showShareToast(err.message || "Could not create share link", false);
       } finally {
         if (btn) btn.disabled = prevDisabled;
       }
@@ -4406,6 +4484,8 @@
       const toast = document.getElementById("undoToast");
       const msg = document.getElementById("undoToastMsg");
       if (!toast || !msg) return;
+      const shareToast = document.getElementById("shareToast");
+      if (shareToast) shareToast.classList.remove("open");
       const name = (removedPhase.character || "").trim();
       msg.textContent = `Deleted ${removedPhase.version} P${removedPhase.half}${name ? ` (${name})` : ""}`;
       toast.classList.add("open");

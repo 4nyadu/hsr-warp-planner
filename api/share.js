@@ -2,8 +2,25 @@ const crypto = require("crypto");
 
 const SHARE_ID_REGEX = /^[a-z0-9]{6,16}$/;
 const SHARE_PREFIX = "hsr_share:";
+const SHARE_HASH_PREFIX = "hsr_share_hash:";
+const SHARE_RL_PREFIX = "hsr_share_rl:";
 const SHARE_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const SHARE_RL_WINDOW_SECONDS = 60 * 10; // 10 minutes
+const SHARE_RL_MAX_NEW = 15; // max new unique snapshots per IP per 10 minutes
 const MAX_SHARE_BYTES = 850000;
+
+function canonicalJson(val) {
+  if (val === null || typeof val !== "object") return JSON.stringify(val);
+  if (Array.isArray(val)) return "[" + val.map(canonicalJson).join(",") + "]";
+  const keys = Object.keys(val).sort();
+  return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalJson(val[k])).join(",") + "}";
+}
+
+function getClientIp(req) {
+  const fwd = req.headers["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.trim()) return fwd.split(",")[0].trim();
+  return (req.socket && req.socket.remoteAddress) || "unknown";
+}
 
 function getRedisConfig() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
@@ -88,30 +105,67 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Missing or invalid preview image." });
     }
 
-    const defaultTitle = game === "wuwa" ? "WuWa Convene Planner" : "HSR Warp Planner";
-    const defaultDesc = game === "wuwa" ? "Shared Wuthering Waves convene plan." : "Shared Honkai: Star Rail warp plan.";
-    const title = String(summary.title || defaultTitle).slice(0, 120);
-    const description = String(summary.description || defaultDesc).slice(0, 300);
-
-    const id = makeShareId();
-    const record = {
-      createdAt: Date.now(),
-      game,
-      title,
-      description,
-      mime: imgInfo.mime,
-      imgB64: imgInfo.base64,
-      state
-    };
-
-    const serialized = JSON.stringify(record);
-    if (Buffer.byteLength(serialized, "utf8") > MAX_SHARE_BYTES) {
-      return res.status(413).json({ error: "Shared plan snapshot is too large." });
-    }
+    const origin = getOrigin(req);
+    const planHash = crypto
+      .createHash("sha256")
+      .update(canonicalJson({ game, state }))
+      .digest("hex")
+      .slice(0, 24);
+    const hashKey = SHARE_HASH_PREFIX + planHash;
 
     try {
+      const existingId = await redisCommand(config, ["GET", hashKey]);
+      if (existingId && SHARE_ID_REGEX.test(String(existingId))) {
+        const exists = await redisCommand(config, ["EXISTS", SHARE_PREFIX + existingId]);
+        if (Number(exists) === 1) {
+          return res.status(200).json({
+            ok: true,
+            id: existingId,
+            reused: true,
+            url: origin ? `${origin}/share/${existingId}` : `/share/${existingId}`
+          });
+        }
+      }
+
+      const ipHash = crypto
+        .createHash("sha256")
+        .update(getClientIp(req))
+        .digest("hex")
+        .slice(0, 16);
+      const rlKey = SHARE_RL_PREFIX + ipHash;
+      const rlCount = Number(await redisCommand(config, ["INCR", rlKey]));
+      if (rlCount === 1) {
+        await redisCommand(config, ["EXPIRE", rlKey, SHARE_RL_WINDOW_SECONDS]);
+      }
+      if (rlCount > SHARE_RL_MAX_NEW) {
+        return res.status(429).json({
+          error: "Too many new share links created. Try again in a few minutes."
+        });
+      }
+
+      const defaultTitle = game === "wuwa" ? "WuWa Convene Planner" : "HSR Warp Planner";
+      const defaultDesc = game === "wuwa" ? "Shared Wuthering Waves convene plan." : "Shared Honkai: Star Rail warp plan.";
+      const title = String(summary.title || defaultTitle).slice(0, 120);
+      const description = String(summary.description || defaultDesc).slice(0, 300);
+
+      const id = makeShareId();
+      const record = {
+        createdAt: Date.now(),
+        game,
+        title,
+        description,
+        mime: imgInfo.mime,
+        imgB64: imgInfo.base64,
+        state
+      };
+
+      const serialized = JSON.stringify(record);
+      if (Buffer.byteLength(serialized, "utf8") > MAX_SHARE_BYTES) {
+        return res.status(413).json({ error: "Shared plan snapshot is too large." });
+      }
+
       await redisCommand(config, ["SET", SHARE_PREFIX + id, serialized, "EX", SHARE_TTL_SECONDS]);
-      const origin = getOrigin(req);
+      await redisCommand(config, ["SET", hashKey, id, "EX", SHARE_TTL_SECONDS]);
       return res.status(200).json({
         ok: true,
         id,
