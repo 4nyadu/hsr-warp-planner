@@ -1,6 +1,9 @@
 const ID_REGEX = /^[a-z0-9][a-z0-9_-]{1,39}$/;
 const MAX_PAYLOAD_BYTES = 100000;
-const KEY_PREFIX = "hsr_plan:";
+
+function getKeyPrefix(game) {
+  return String(game || "").toLowerCase() === "wuwa" ? "wuwa_plan:" : "hsr_plan:";
+}
 
 function getRedisConfig() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
@@ -41,6 +44,7 @@ module.exports = async function handler(req, res) {
 
   if (req.method === "GET") {
     const id = normalizeId(req.query && req.query.id);
+    const keyPrefix = getKeyPrefix(req.query && req.query.game);
     if (!ID_REGEX.test(id)) {
       return res.status(400).json({
         error: "Use a 2–40 character ID with letters, numbers, dashes, or underscores."
@@ -48,7 +52,7 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-      const raw = await redisCommand(config, ["GET", KEY_PREFIX + id]);
+      const raw = await redisCommand(config, ["GET", keyPrefix + id]);
       if (raw === null || raw === undefined) {
         return res.status(404).json({ error: `No saved plan found for "${id}".` });
       }
@@ -75,6 +79,7 @@ module.exports = async function handler(req, res) {
 
     const id = normalizeId(body && body.id);
     const state = body && body.state;
+    const keyPrefix = getKeyPrefix(body && body.game);
 
     if (!ID_REGEX.test(id)) {
       return res.status(400).json({
@@ -91,7 +96,7 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-      await redisCommand(config, ["SET", KEY_PREFIX + id, serialized]);
+      await redisCommand(config, ["SET", keyPrefix + id, serialized]);
       const parsed = JSON.parse(serialized);
       return res.status(200).json({
         ok: true,

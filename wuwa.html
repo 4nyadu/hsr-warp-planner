@@ -1,0 +1,5039 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WuWa Convene Planner</title>
+  <link rel="icon" type="image/png" href="images/wuwa-tide.png" />
+  <link rel="apple-touch-icon" href="images/wuwa-tide.png" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111113;
+      --surface-2: #161619;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f4f4f5;
+      --muted: #9ca3af;
+      --dim: #6b7280;
+      --accent: #ffffff;
+      --accent-ink: #09090b;
+      --danger: #fca5a5;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+
+    .game-switcher {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .game-switcher-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      padding: 4px 10px 4px 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .game-switcher-btn:hover,
+    .game-switcher.open .game-switcher-btn {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+
+    .game-switcher-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      object-fit: contain;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .game-switcher-caret {
+      font-size: 10px;
+      color: var(--muted);
+      margin-left: 1px;
+    }
+
+    .game-switcher-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 70;
+      min-width: 215px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 4px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+    }
+
+    .game-switcher.open .game-switcher-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .game-switcher-opt {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color 0.12s ease;
+    }
+
+    .game-switcher-opt:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .game-switcher-opt.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    .game-switcher-sub {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 400;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .game-switcher-opt.active .game-switcher-sub {
+      color: rgba(9, 9, 11, 0.65);
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-msg {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn.primary:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+    .btn.sm { padding: 4px 8px; font-size: 11px; }
+    .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn.ghost:hover { color: var(--text); background: var(--surface); }
+    .btn.danger-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+    .btn.danger-ghost:hover { color: var(--danger); border-color: rgba(252, 165, 165, 0.45); background: rgba(252, 165, 165, 0.08); }
+
+    /* Controls Bar */
+    .controls-panel {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr) auto minmax(0, 0.9fr);
+      gap: 12px;
+      align-items: end;
+    }
+
+    .controls-row.income-row {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.1fr) minmax(0, 1.65fr) minmax(0, 0.85fr);
+    }
+
+    .controls-row.income-row.has-custom {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1.55fr) minmax(0, 0.85fr);
+    }
+
+    @media (max-width: 980px) {
+      .controls-row,
+      .controls-row.income-row,
+      .controls-row.income-row.has-custom {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 580px) {
+      .controls-row,
+      .controls-row.income-row,
+      .controls-row.income-row.has-custom {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 5px;
+      position: relative;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .control {
+      height: 36px;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 9px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .control:focus { border-color: var(--border-strong); }
+
+    .control.control-required {
+      border-color: rgba(192, 132, 252, 0.75);
+      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.24);
+      color: var(--muted);
+    }
+
+    .req-badge {
+      font-size: 10px;
+      color: #c084fc;
+      font-weight: 500;
+    }
+
+    .readonly-box {
+      display: flex;
+      align-items: center;
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 500;
+      user-select: none;
+      cursor: default;
+    }
+
+    .field label.check-inline {
+      height: 36px;
+      font-size: 12px;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .field label.check-inline input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      display: grid;
+      place-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .field label.check-inline input[type="checkbox"]:hover {
+      border-color: var(--accent);
+    }
+
+    .field label.check-inline input[type="checkbox"]:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+    }
+
+    .field label.check-inline input[type="checkbox"]::after {
+      content: "";
+      width: 9px;
+      height: 5px;
+      border-left: 2px solid var(--accent-ink);
+      border-bottom: 2px solid var(--accent-ink);
+      transform: rotate(-45deg) translate(1px, -1px);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .field label.check-inline input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .field label.check-inline input[type="checkbox"]:checked::after {
+      opacity: 1;
+    }
+
+    .endgame-box {
+      height: 36px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 5px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .endgame-box input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .seg-mini {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-mini button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .seg-mini button.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    /* Popover */
+    .popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 50;
+      width: 310px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .popover.right { left: auto; right: 0; }
+
+    .popover-title {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .pop-row select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 7px;
+      font-size: 11px;
+    }
+
+    .pop-foot {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Table */
+    .table-wrap {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: visible;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1030px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 12px;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .cell-input {
+      width: 112px;
+      height: 30px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 7px;
+      font-size: 12px;
+    }
+
+    .goal-select {
+      height: 30px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 6px;
+      font-size: 11px;
+    }
+
+    .neg { color: var(--danger); }
+
+    tr.row-past {
+      opacity: 0.5;
+    }
+
+    tr.row-past:hover {
+      opacity: 0.72;
+    }
+
+    .past-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .odds-bar {
+      width: 64px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .odds-bar > i {
+      display: block;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    .table-footer {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+    }
+
+    .roadmap-total-spent {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .roadmap-total-spent strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Simple Calculator */
+    .simple-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .simple-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .simple-odds-big {
+      font-size: 42px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .pct-table {
+      width: 100%;
+      min-width: 0;
+      margin-top: 12px;
+    }
+
+    .pct-table th, .pct-table td { padding: 6px 8px; }
+
+    .simple-avg-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .simple-avg-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .simple-avg-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .simple-targets {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .simple-targets-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(0, 0.85fr) 28px;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .simple-target-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(0, 0.85fr) 28px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .st-name-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .st-name-input {
+      height: 32px;
+      padding-right: 28px;
+    }
+
+    .st-drop-btn {
+      position: absolute;
+      right: 3px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 26px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      padding: 0;
+    }
+
+    .st-drop-btn:hover,
+    .st-name-wrap.open .st-drop-btn {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .st-drop-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 45;
+      max-height: 210px;
+      overflow-y: auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .st-name-wrap.open .st-drop-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .st-drop-opt {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-radius: 4px;
+      color: var(--text);
+      font-size: 12px;
+      padding: 6px 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .st-drop-opt:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .st-drop-opt.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    .char-face {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      object-fit: cover;
+      object-position: center center;
+      flex-shrink: 0;
+      background: #1d1d22;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: block;
+    }
+
+    .char-face.rm {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+    }
+
+    .char-face.sm {
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+    }
+
+    .ap-choice.active .char-face,
+    .st-drop-opt.active .char-face {
+      border-color: rgba(0, 0, 0, 0.22);
+    }
+
+    .rm-name-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 214px;
+    }
+
+    .rm-char-trigger {
+      width: 100%;
+      height: 44px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 26px 0 4px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .rm-char-trigger:hover,
+    .rm-name-wrap.open .rm-char-trigger {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .rm-char-trigger-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rm-name-input {
+      width: 100%;
+      padding-right: 26px;
+    }
+
+    .rm-drop-btn {
+      position: absolute;
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 24px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      padding: 0;
+    }
+
+    .rm-drop-btn:hover,
+    .rm-name-wrap.open .rm-drop-btn {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .rm-drop-menu {
+      display: none;
+      position: fixed;
+      z-index: 65;
+      max-height: 200px;
+      overflow-y: auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+    }
+
+    .rm-name-wrap.open .rm-drop-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .simple-targets-foot {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 620px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stepper button {
+      width: 22px;
+      height: 22px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* Add Phase Modal */
+    .ap-section {
+      margin-bottom: 14px;
+    }
+
+    .ap-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ap-ver-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    @media (max-width: 460px) {
+      .ap-ver-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .ap-half-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .ap-char-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ap-choice {
+      min-height: 44px;
+      padding: 5px 12px 5px 6px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ap-choice:not(:has(.char-face)) {
+      padding: 7px 12px;
+    }
+
+    .ap-choice:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .ap-choice.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .ap-choice:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .ap-custom-wrap {
+      margin-top: 8px;
+    }
+
+    .ap-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    /* Assumptions & Leaks Info Tooltips */
+    .info-tip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .info-tip-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .info-tip-btn:hover,
+    .info-tip.open .info-tip-btn {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .info-tip-card {
+      display: none;
+      position: fixed;
+      z-index: 95;
+      width: 340px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
+      font-size: 12px;
+      color: var(--muted);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .info-tip.open .info-tip-card {
+      display: block;
+    }
+
+    .info-tip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .info-tip-close {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .info-tip-close:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .info-tip-list {
+      margin: 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .info-tip-list strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .info-tip-card.leaks-card {
+      width: 470px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+    }
+
+    .table-scroll {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        padding: 14px 12px 48px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .topbar-left {
+        flex-wrap: wrap;
+        gap: 10px;
+        width: 100%;
+      }
+
+      .topbar-right {
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .controls-row,
+      .controls-row.income-row,
+      .controls-row.income-row.has-custom {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .info-tip.open::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        z-index: 90;
+      }
+
+      .info-tip-card,
+      .info-tip-card.leaks-card {
+        position: fixed !important;
+        left: 12px !important;
+        right: 12px !important;
+        top: 50% !important;
+        bottom: auto !important;
+        transform: translateY(-50%);
+        width: auto !important;
+        max-width: none !important;
+        max-height: 82vh !important;
+        z-index: 95;
+      }
+
+      .popover,
+      .popover.right {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: auto;
+        max-height: 82vh;
+        overflow-y: auto;
+        z-index: 95;
+      }
+
+      .tu-grid-head,
+      .tu-tier-row {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 6px;
+      }
+
+      .tu-bonus-btn {
+        min-width: 94px;
+        padding: 0 7px;
+        font-size: 10.5px;
+      }
+
+      .simple-targets-head,
+      .simple-target-row {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.8fr) minmax(0, 0.8fr) 26px;
+        gap: 6px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .controls-row,
+      .controls-row.income-row,
+      .controls-row.income-row.has-custom {
+        grid-template-columns: 1fr !important;
+      }
+
+      #simpleView .field[style*="grid-column"] {
+        grid-column: auto !important;
+      }
+    }
+
+    .leaks-table {
+      width: 100%;
+      min-width: 0;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .leaks-table th,
+    .leaks-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      color: var(--text);
+    }
+
+    .leaks-table th {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .leaks-table tr:last-child td {
+      border-bottom: 0;
+    }
+    .info-tip-credit {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 10.5px;
+      color: var(--dim);
+      line-height: 1.4;
+    }
+
+    .save-id-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #4ade80;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .save-id-dot.on {
+      display: inline-block;
+    }
+
+    .save-id-dot.dirty {
+      background: #fbbf24;
+    }
+
+    .label-with-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ui-icon {
+      width: 15px;
+      height: 15px;
+      object-fit: contain;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .ui-icon.dd {
+      width: 16px;
+      height: 16px;
+    }
+
+    .income-dd {
+      position: relative;
+      width: 100%;
+    }
+
+    .income-dd-trigger {
+      height: 36px;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 26px 0 9px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .income-dd-trigger:hover,
+    .income-dd.open .income-dd-trigger {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .income-dd-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .income-dd-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .income-dd-caret {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .income-dd-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+    }
+
+    .income-dd.open .income-dd-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .income-dd-opt {
+      width: 100%;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .income-dd-opt:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .income-dd-opt.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    tr.row-skipped td {
+      opacity: 0.5;
+    }
+
+    tr.row-skipped:hover td {
+      opacity: 0.72;
+    }
+
+    tr.row-skipped .rm-char-trigger-label,
+    tr.row-skipped .rm-name-input {
+      text-decoration: line-through;
+    }
+
+    .skip-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px dashed var(--border-strong);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .row-action-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .row-action-btn.is-skipped {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.35);
+      background: rgba(251, 191, 36, 0.08);
+    }
+
+    /* Redesigned Top-Up Modal */
+    .tu-odds-hint {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tu-odds-hint strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .tu-grid-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 0 2px 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .tu-tier-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      padding: 7px 2px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .tu-tier-row:last-child {
+      border-bottom: 0;
+    }
+
+    .tu-price {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .tu-sub {
+      font-size: 11px;
+      color: var(--dim);
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .tu-bonus-btn {
+      min-width: 124px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .tu-bonus-btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .tu-bonus-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tu-bonus-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      font-size: 10px;
+    }
+
+    .tu-reset-note {
+      font-size: 10.5px;
+      color: var(--dim);
+      margin-top: 8px;
+    }
+
+    /* Undo Toast */
+    .undo-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 80;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 8px 10px 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .undo-toast.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .save-id-status {
+      min-height: 16px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .save-id-status.ok {
+      color: #86efac;
+    }
+
+    .save-id-status.err {
+      color: var(--danger);
+    }
+
+    .shared-banner {
+      margin-top: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .shared-banner.open {
+      display: flex;
+    }
+
+    .shared-banner-note {
+      color: var(--muted);
+    }
+
+    .share-link-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .share-link-input {
+      flex: 1;
+      min-width: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="game-switcher" id="gameSwitcher">
+          <button type="button" class="game-switcher-btn" id="gameSwitcherBtn" aria-haspopup="menu" aria-expanded="false" title="Switch game planner">
+            <img class="game-switcher-icon" src="images/wuwa-tide.png" alt="" width="22" height="22" />
+            <h1 class="title">WuWa Convene Planner</h1>
+            <span class="game-switcher-caret" aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="game-switcher-menu" role="menu" aria-label="Switch planner">
+            <a class="game-switcher-opt" href="index.html" role="menuitem">
+              <img class="game-switcher-icon" src="images/icon-pass.png" alt="" width="22" height="22" />
+              <span>HSR Warp Planner</span>
+            </a>
+            <a class="game-switcher-opt active" href="wuwa.html" role="menuitem">
+              <img class="game-switcher-icon" src="images/wuwa-tide.png" alt="" width="22" height="22" />
+              <span>WuWa Convene Planner</span>
+            </a>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="Planner views">
+          <button type="button" class="tab-btn active" data-tab="roadmap">Roadmap Planner</button>
+          <button type="button" class="tab-btn" data-tab="simple">Simple Calculator</button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <span class="status-msg" id="copyStatus" aria-live="polite"></span>
+        <button type="button" class="btn sm" id="openSaveIdBtn" title="Save or load your full plan with an ID">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span>Save / Load</span>
+          <span class="save-id-dot" id="saveIdDot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="btn sm" id="sharePlanBtn" title="Create a shareable link with a Discord image embed">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+          <span>Share</span>
+        </button>
+        <div class="info-tip" id="roadmapAssumptionsTip">
+          <button type="button" class="info-tip-btn" aria-label="Roadmap Planner assumptions" aria-expanded="false">?</button>
+          <div class="info-tip-card" role="dialog" aria-label="Roadmap Planner Assumptions">
+            <div class="info-tip-head">
+              <span>Roadmap Planner Assumptions</span>
+              <button type="button" class="info-tip-close" aria-label="Close">&times;</button>
+            </div>
+            <ul class="info-tip-list">
+              <li>Phase Timing: Calculations are most accurate assuming it is Day 1 of your selected Current Phase, since the full income for that phase is included.</li>
+              <li>Patch Income: Base pulls (F2P 74, Lunite Sub 99, Lunite &amp; Podcast 108) plus up to 13 Endgame pulls (2,000 Astrite: ToA 800, Whimpering Wastes 800, Endstate Matrix 400), split 60% P1 / 40% P2. Income starts accruing from your selected Current Phase, and any skipped phases save automatically.</li>
+              <li>Resonator Convene: 0.8% base rate, soft pity at 66, hard pity at 80, 50/50 featured rate.</li>
+              <li>Weapon Convene: 0.8% base rate, soft pity at 66, hard pity at 80, 100% guaranteed featured weapon.</li>
+              <li>Afterglow Coral: 6% average pull refund is automatically factored into roadmap phase costs.</li>
+              <li>Cumulative Odds: Probability of succeeding on every planned phase from the start through that row.</li>
+              <li>Individual Odds: Probability of succeeding on that specific phase given prior phases succeeded (or using that phase's saved &amp; earned pulls if earlier cumulative odds hit 0%).</li>
+            </ul>
+            <div class="info-tip-credit">
+              Unofficial fan tool &middot; Not affiliated with Kuro Games &middot; Art &amp; IP &copy; Kuro Games
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="shared-banner" id="sharedBanner" role="status" aria-live="polite">
+      <div>
+        <strong>Viewing a shared plan.</strong>
+        <span class="shared-banner-note" id="sharedBannerNote">Your saved plan is untouched.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="btn sm" id="exitSharedBtn">Back to my plan</button>
+        <button type="button" class="btn primary sm" id="keepSharedBtn">Use as my plan</button>
+      </div>
+    </div>
+
+    <section id="roadmapView">
+      <div class="controls-panel">
+        <div class="controls-row">
+          <div class="field">
+            <label for="startPulls"><span class="label-with-icon"><img class="ui-icon" src="images/wuwa-tide.png" alt="" width="15" height="15" />Radiant Tides</span></label>
+            <input class="control num" type="number" id="startPulls" min="0" max="50000" step="1" />
+          </div>
+          <div class="field">
+            <label for="startWpnPulls"><span class="label-with-icon"><img class="ui-icon" src="images/wuwa-forging-tide.png" alt="" width="15" height="15" />Forging Tides</span></label>
+            <input class="control num" type="number" id="startWpnPulls" min="0" max="50000" step="1" />
+          </div>
+          <div class="field">
+            <label for="startJades"><span class="label-with-icon"><img class="ui-icon" src="images/wuwa-astrite.png" alt="" width="15" height="15" />Current Astrite</span></label>
+            <input class="control num" type="number" id="startJades" min="0" max="8000000" step="10" />
+          </div>
+          <div class="field">
+            <label for="initCharPity">Resonator Pity</label>
+            <input class="control num" type="number" id="initCharPity" min="0" max="79" />
+          </div>
+          <div class="field">
+            <label class="check-inline" for="initCharGuar">
+              <span>Resonator Guarantee</span>
+              <input type="checkbox" id="initCharGuar" />
+            </label>
+          </div>
+          <div class="field">
+            <label for="initLcPity">Weapon Pity</label>
+            <input class="control num" type="number" id="initLcPity" min="0" max="79" />
+          </div>
+        </div>
+
+        <div class="controls-row income-row" id="incomeControlsRow">
+          <div class="field">
+            <label for="currentPhase">
+              <span>Current Phase</span>
+              <span class="req-badge" id="currentPhaseReq">Required</span>
+            </label>
+            <select class="control num" id="currentPhase" required></select>
+          </div>
+
+          <div class="field">
+            <label for="incomeTierBtn">Patch Income</label>
+            <div class="income-dd" id="incomeTierDd">
+              <button type="button" class="income-dd-trigger" id="incomeTierBtn" aria-haspopup="listbox" aria-expanded="false"></button>
+              <span class="income-dd-caret" aria-hidden="true">&#9662;</span>
+              <div class="income-dd-menu" id="incomeTierMenu" role="listbox" aria-label="Patch Income"></div>
+            </div>
+          </div>
+
+          <div class="field" id="customIncomeField" style="display:none;">
+            <label for="customIncomeVal">Custom Base</label>
+            <input class="control num" type="number" id="customIncomeVal" min="0" max="5000" step="1" />
+          </div>
+
+          <div class="field">
+            <label for="endgameSlider">
+              <span>Endgame Cleared</span>
+              <span class="num" id="endgameLabel">100% (+17)</span>
+            </label>
+            <div class="endgame-box">
+              <input type="range" id="endgameSlider" min="0" max="100" step="1" />
+              <div class="seg-mini">
+                <button type="button" id="egModeSlider" class="active">%</button>
+                <button type="button" id="egModeCustom">Custom</button>
+              </div>
+            </div>
+
+            <div class="popover right" id="endgamePopover" style="display:none;">
+              <div class="popover-title">
+                <span>Custom Endgame Clears</span>
+                <button type="button" class="btn sm" id="closeEndgamePop">Done</button>
+              </div>
+              <div class="pop-row">
+                <label for="mocSelect">Tower of Adversity</label>
+                <select id="mocSelect"></select>
+              </div>
+              <div class="pop-row">
+                <label for="pfSelect">Whimpering Wastes</label>
+                <select id="pfSelect"></select>
+              </div>
+              <div class="pop-row">
+                <label for="asSelect">Endstate Matrix</label>
+                <select id="asSelect"></select>
+              </div>
+              <div class="pop-foot num">
+                <span id="customEgJade">2,000 Astrite</span>
+                <span id="customEgPulls">+13 pulls / patch</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Total Patch Income</label>
+            <div class="control readonly-box num" id="effectivePatchSummary">95/patch</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Phase</th>
+                <th>Resonator</th>
+                <th>Sequence</th>
+                <th>Rank</th>
+                <th>Start</th>
+                <th>Income</th>
+                <th>Top-Up</th>
+                <th>Avg Cost</th>
+                <th>Cumulative Odds</th>
+                <th>Individual Odds</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="roadmapBody"></tbody>
+          </table>
+        </div>
+
+        <div class="table-footer">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="btn primary" id="openAddPhaseBtn">+ Add Phase</button>
+            <button type="button" class="btn danger-ghost" id="clearPastBtn" style="display:none;">Clear past</button>
+            <div class="info-tip" id="leaksTip">
+              <button type="button" class="info-tip-btn" aria-label="4.X Resonators Reference" aria-expanded="false">?</button>
+              <div class="info-tip-card leaks-card" role="dialog" aria-label="4.X Resonators">
+                <div class="info-tip-head">
+                  <span>4.X Resonators</span>
+                  <button type="button" class="info-tip-close" aria-label="Close">&times;</button>
+                </div>
+                <table class="leaks-table">
+                  <thead>
+                    <tr>
+                      <th>Patch</th>
+                      <th>Phase 1</th>
+                      <th>Phase 2</th>
+                    </tr>
+                  </thead>
+                  <tbody id="leaksTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="roadmap-total-spent num" id="roadmapTotalSpent" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="simpleView" style="display:none;">
+      <div class="simple-grid">
+        <div class="card">
+          <div class="controls-row" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+            <div class="field">
+              <label for="sPulls"><span class="label-with-icon"><img class="ui-icon" src="images/wuwa-tide.png" alt="" width="15" height="15" />Radiant Tides</span></label>
+              <input class="control num" type="number" id="sPulls" min="0" max="50000" step="1" />
+            </div>
+            <div class="field">
+              <label for="sWpnPulls"><span class="label-with-icon"><img class="ui-icon" src="images/wuwa-forging-tide.png" alt="" width="15" height="15" />Forging Tides</span></label>
+              <input class="control num" type="number" id="sWpnPulls" min="0" max="50000" step="1" />
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label for="sJades"><span class="label-with-icon"><img class="ui-icon" src="images/wuwa-astrite.png" alt="" width="15" height="15" />Astrite</span></label>
+              <input class="control num" type="number" id="sJades" min="0" max="8000000" step="10" />
+            </div>
+            <div class="field">
+              <label for="sCharPity">Resonator Pity</label>
+              <input class="control num" type="number" id="sCharPity" min="0" max="79" />
+            </div>
+            <div class="field">
+              <label class="check-inline" for="sCharGuar">
+                <span>Resonator Guarantee</span>
+                <input type="checkbox" id="sCharGuar" />
+              </label>
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label for="sLcPity">Weapon Pity</label>
+              <input class="control num" type="number" id="sLcPity" min="0" max="79" />
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label for="sStarlight">Afterglow Coral Refund</label>
+              <select class="control" id="sStarlight">
+                <option value="0">None (0%)</option>
+                <option value="0.04">Unlucky (4%)</option>
+                <option value="0.06">Average (6%)</option>
+                <option value="0.08">Lucky (8%)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="simple-targets">
+            <div class="simple-targets-head">
+              <span>Resonator</span>
+              <span>Sequence</span>
+              <span>Rank</span>
+              <span></span>
+            </div>
+            <div id="simpleTargetsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="simple-targets-foot">
+              <button type="button" class="btn primary sm" id="addSimpleCharBtn">+ Add Character</button>
+              <span class="status-msg num" id="simpleTargetsSummary"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:11px;color:var(--muted);">Success Odds</div>
+          <div class="simple-odds-big num" id="sOdds">—</div>
+          <div class="odds-bar" style="width:100%;height:7px;margin-top:8px;"><i id="sOddsBar" style="width:0%;"></i></div>
+          <table class="pct-table num">
+            <thead>
+              <tr><th>Confidence</th><th>Pulls Needed</th></tr>
+            </thead>
+            <tbody id="sPctBody"></tbody>
+          </table>
+          <div class="simple-avg-box">
+            <span class="simple-avg-label">Average Pulls Required</span>
+            <span class="simple-avg-val num" id="sAvgPasses">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Top-Up Modal -->
+  <div class="modal-backdrop" id="topupModal" aria-hidden="true">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-head">
+        <strong id="tuTitle">Top-Up</strong>
+        <button type="button" class="btn sm" id="closeTopup">Done</button>
+      </div>
+      <div class="tu-odds-hint num" id="tuOddsHint"></div>
+      <div class="tu-grid-head">
+        <span>Pack</span>
+        <span style="min-width:124px;text-align:center;">2&times; Bonus</span>
+        <span style="min-width:74px;text-align:right;">Standard</span>
+      </div>
+      <div id="tuRows"></div>
+      <div class="tu-reset-note">
+        2x bonuses are one time per cycle, resetting upon the anniversary phase.
+      </div>
+      <div class="pop-foot num" style="margin-top:10px;">
+        <span id="tuTotalPulls">+0 pulls</span>
+        <span id="tuTotalUsd">$0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Undo Delete Toast -->
+  <div class="undo-toast" id="undoToast" role="status" aria-live="polite">
+    <span id="undoToastMsg">Deleted phase</span>
+    <button type="button" class="btn sm primary" id="undoDeleteBtn">Undo</button>
+  </div>
+
+  <!-- Add Phase Modal -->
+  <div class="modal-backdrop" id="addPhaseModal" aria-hidden="true">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-head">
+        <strong>Add Phase</strong>
+        <button type="button" class="btn ghost sm" id="closeAddPhaseBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="ap-section">
+        <div class="ap-label">Version</div>
+        <div class="ap-ver-grid num" id="apVerGrid"></div>
+      </div>
+      <div class="ap-section">
+        <div class="ap-label">Phase</div>
+        <div class="ap-half-grid" id="apHalfGrid"></div>
+      </div>
+      <div class="ap-section" style="margin-bottom:0;">
+        <div class="ap-label">
+          <span>Character</span>
+          <span id="apCharHint" style="font-weight:400;color:var(--dim);"></span>
+        </div>
+        <div class="ap-char-grid" id="apCharGrid"></div>
+        <div class="ap-custom-wrap" id="apCustomWrap" style="display:none;">
+          <input class="control" id="newPhaseChar" placeholder="Enter custom character name (optional)" />
+        </div>
+      </div>
+      <div class="ap-footer">
+        <button type="button" class="btn" id="cancelAddPhase">Cancel</button>
+        <button type="button" class="btn primary" id="confirmAddPhase">Add Phase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Load Plan ID Modal -->
+  <div class="modal-backdrop" id="saveIdModal" aria-hidden="true">
+    <div class="modal" style="max-width:410px;">
+      <div class="modal-head">
+        <strong>Save / Load Plan</strong>
+        <button type="button" class="btn ghost sm" id="closeSaveIdBtn" aria-label="Close">&times;</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.45;">
+        No password needed. Enter any ID to save or load your full plan across devices. Anyone with the ID can view or overwrite it.
+      </div>
+      <div class="field">
+        <label for="planIdInput">
+          <span>Plan ID</span>
+          <span style="color:var(--dim);font-weight:400;">2–40 chars: a-z, 0-9, -, _</span>
+        </label>
+        <input class="control" id="planIdInput" placeholder="e.g. myusername" maxlength="40" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="save-id-status" id="saveIdStatus" aria-live="polite"></div>
+      <div class="ap-footer" style="margin-top:12px;">
+        <button type="button" class="btn" id="loadPlanIdBtn">Load</button>
+        <button type="button" class="btn primary" id="savePlanIdBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Plan Modal -->
+  <div class="modal-backdrop" id="sharePlanModal" aria-hidden="true">
+    <div class="modal" style="max-width:720px;">
+      <div class="modal-head">
+        <strong>Share Plan</strong>
+        <button type="button" class="btn ghost sm" id="closeShareImgBtn" aria-label="Close">&times;</button>
+      </div>
+      <div id="shareLinkSection">
+        <div class="share-link-row">
+          <input class="control share-link-input" id="shareLinkInput" readonly aria-label="Shareable plan link" />
+          <button type="button" class="btn primary sm" id="copyShareLinkBtn">Copy Link</button>
+        </div>
+        <div id="shareModalNote" style="font-size:11px;color:var(--muted);margin-bottom:10px;">
+          Paste this link in Discord for an image embed preview. Clicking the link loads the plan temporarily without overwriting anyone's saved data. Links expire after 30 days.
+        </div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;overflow:auto;max-height:58vh;text-align:center;">
+        <img id="shareImgPreview" alt="WuWa Convene Planner Summary" style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:4px;" />
+      </div>
+      <div class="ap-footer">
+        <button type="button" class="btn" id="downloadShareImgBtn">Download PNG</button>
+        <button type="button" class="btn primary" id="doneShareImgBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VERSIONS = ["4.0", "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8"];
+    const INCOME_BASES = { f2p: 74, express: 99, glory: 108 };
+    const INCOME_TIER_OPTIONS = [
+      { value: "f2p", label: "F2P (74 base)", short: "F2P", icons: [] },
+      { value: "express", label: "Lunite Sub (99 base)", short: "Lunite Sub", icons: [] },
+      { value: "glory", label: "Lunite & Podcast (108 base)", short: "Lunite & Podcast", icons: [], title: "Includes Pioneer Podcast Insider Channel (680 Astrite + 5 Radiant Tides)" },
+      { value: "custom", label: "Custom Base", short: "Custom", icons: [] }
+    ];
+    const PHASE_SPLIT = { 1: 0.60, 2: 0.40 };
+    const CHAR_RATE = 0.50; // exact 50/50 featured Resonator rate
+    const LC_RATE = 1.0;    // Featured Weapon convene is 100% guaranteed
+    const ROADMAP_STARLIGHT_REFUND = 0.06; // ~6% Afterglow Coral refund
+    const STORAGE_KEY = "wuwa_convene_planner_state_v1";
+    const SAVE_ID_KEY = "wuwa_convene_planner_save_id_v1";
+    const SYNC_HASH_KEY = "wuwa_convene_planner_sync_hash_v1";
+    const PLAN_ID_REGEX = /^[a-z0-9][a-z0-9_-]{1,39}$/;
+
+    const PROJECTED_LEAKS = {
+      "4.0-1": ["Anna", "Aemeath", "Mornye"],
+      "4.0-2": ["Lucielle", "Qingxiao", "Denia"],
+      "4.1-1": ["Amethyst"],
+      "4.1-2": ["Cairn"],
+      "4.2-1": ["I.YA"],
+      "4.2-2": ["Gordia"],
+      "4.3-1": ["Simulsys"],
+      "4.3-2": ["April"]
+    };
+
+    const CHARACTER_IMAGES = {
+      "Anna": "images/wuwa-anna.png",
+      "Aemeath": "images/wuwa-aemeath.png",
+      "Mornye": "images/wuwa-mornye.png",
+      "Lucielle": "images/wuwa-lucielle.png",
+      "Qingxiao": "images/wuwa-qingxiao.png",
+      "Denia": "images/wuwa-denia.png",
+      "Cairn": "images/wuwa-cairn.png",
+      "I.YA": "images/wuwa-iya.png",
+      "Gordia": "images/wuwa-gordia.png",
+      "Simulsys": "images/wuwa-simulsys.png",
+      "April": "images/wuwa-april.png"
+    };
+
+    const SHARD_PACKS = [
+      { id: "p100_b", label: "$99.99 (2x Bonus)", shards: 12960, usd: 99.99 },
+      { id: "p100",   label: "$99.99 (Standard)", shards: 8080,  usd: 99.99 },
+      { id: "p50_b",  label: "$49.99 (2x Bonus)", shards: 6560,  usd: 49.99 },
+      { id: "p50",    label: "$49.99 (Standard)", shards: 3880,  usd: 49.99 },
+      { id: "p30_b",  label: "$29.99 (2x Bonus)", shards: 3960,  usd: 29.99 },
+      { id: "p30",    label: "$29.99 (Standard)", shards: 2240,  usd: 29.99 },
+      { id: "p15_b",  label: "$14.99 (2x Bonus)", shards: 1960,  usd: 14.99 },
+      { id: "p15",    label: "$14.99 (Standard)", shards: 1090,  usd: 14.99 },
+      { id: "p5_b",   label: "$4.99 (2x Bonus)",  shards: 600,   usd: 4.99 },
+      { id: "p5",     label: "$4.99 (Standard)",  shards: 330,   usd: 4.99 },
+      { id: "p1_b",   label: "$0.99 (2x Bonus)",  shards: 120,   usd: 0.99 },
+      { id: "p1",     label: "$0.99 (Standard)",  shards: 60,    usd: 0.99 }
+    ];
+
+    const TOPUP_TIERS = [
+      { usd: 99.99, bonusId: "p100_b", stdId: "p100", bonusShards: 12960, stdShards: 8080 },
+      { usd: 49.99, bonusId: "p50_b",  stdId: "p50",  bonusShards: 6560,  stdShards: 3880 },
+      { usd: 29.99, bonusId: "p30_b",  stdId: "p30",  bonusShards: 3960,  stdShards: 2240 },
+      { usd: 14.99, bonusId: "p15_b",  stdId: "p15",  bonusShards: 1960,  stdShards: 1090 },
+      { usd: 4.99,  bonusId: "p5_b",   stdId: "p5",   bonusShards: 600,   stdShards: 330 },
+      { usd: 0.99,  bonusId: "p1_b",   stdId: "p1",   bonusShards: 120,   stdShards: 60 }
+    ];
+
+    function getTopupBonusEra(version) {
+      const parts = String(version || "0.0").split(".");
+      const major = Number(parts[0]) || 0;
+      const minor = Number(parts[1]) || 0;
+      // 2x bonus resets on every X.3 patch (so 4.3-5.2 share era 4, 5.3-6.2 share era 5, etc.)
+      return minor >= 3 ? major : major - 1;
+    }
+
+    function findBonusPackUsage(bonusId, targetPh) {
+      const curPhase = parsePhaseKey(state.currentPhase);
+      const currentIdx = curPhase ? getPhaseOrder(curPhase.version, curPhase.half) : -1;
+      const targetEra = getTopupBonusEra(targetPh.version);
+      for (const other of state.phases) {
+        if (other.id === targetPh.id) continue;
+        if (other.skipped) continue;
+        if (currentIdx >= 0 && getPhaseOrder(other.version, other.half) < currentIdx) continue;
+        if (getTopupBonusEra(other.version) !== targetEra) continue;
+        if (other.topups && Number(other.topups[bonusId]) > 0) {
+          return other;
+        }
+      }
+      return null;
+    }
+
+    function defaultState() {
+      return {
+        tab: "roadmap",
+        currentPhase: "",
+        startPulls: 0,
+        startWpnPulls: 0,
+        startJades: 0,
+        initCharPity: 0,
+        initCharGuar: false,
+        initLcPity: 0,
+        initLcGuar: false,
+        incomeTier: "f2p",
+        customIncomeVal: 74,
+        endgameMode: "slider",
+        endgamePct: 100,
+        egMoc: 10, // Tower of Adversity: 0..10 steps (80 Astrite each = 800)
+        egPf: 10,  // Whimpering Wastes: 0..10 steps (80 Astrite each = 800)
+        egAs: 4,   // Endstate Matrix: 0..4 stages (100 Astrite each = 400)
+        phases: [],
+        simple: {
+          pulls: 140,
+          wpnPulls: 0,
+          jades: 0,
+          charPity: 0,
+          charGuar: false,
+          lcPity: 0,
+          lcGuar: true,
+          starlight: 0.06,
+          targets: [
+            { id: "t1", name: "Resonator 1", charCopies: 1, lcCopies: 1 }
+          ]
+        }
+      };
+    }
+
+    function mergeLoadedState(parsed) {
+      const base = defaultState();
+      if (!parsed || typeof parsed !== "object") return base;
+      const merged = {
+        ...base,
+        ...parsed,
+        simple: {
+          ...base.simple,
+          ...(parsed.simple && typeof parsed.simple === "object" ? parsed.simple : {})
+        }
+      };
+      if (merged.tab !== "roadmap" && merged.tab !== "simple") merged.tab = "roadmap";
+      if (!Array.isArray(merged.phases)) merged.phases = [];
+      if (!Array.isArray(merged.simple.targets) || merged.simple.targets.length === 0) {
+        merged.simple.targets = base.simple.targets;
+      }
+      return merged;
+    }
+
+    function loadState() {
+      const base = defaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return base;
+        return mergeLoadedState(JSON.parse(raw));
+      } catch (e) {
+        return base;
+      }
+    }
+
+    let isViewingShared = false;
+
+    function saveState() {
+      if (!isViewingShared) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota or private mode errors
+        }
+      }
+      if (typeof updateSaveIdIndicator === "function") updateSaveIdIndicator();
+    }
+
+    let state = loadState();
+    let activeTopupPhaseId = null;
+    let addPhaseState = {
+      version: "4.0",
+      half: 1,
+      characterMode: "projected",
+      character: "Anna"
+    };
+
+    // ---------- Helpers ----------
+    function clamp(val, min, max) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return min;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function setInputIfUnfocused(id, val) {
+      const el = document.getElementById(id);
+      if (el && document.activeElement !== el) el.value = val;
+    }
+
+    function uid(prefix = "id") {
+      return prefix + "_" + Math.random().toString(36).slice(2, 9);
+    }
+
+    function formatOddsPct(oddsPct) {
+      if (oddsPct >= 99.95) return "100%";
+      if (oddsPct < 0.05 && oddsPct > 0) return "<0.1%";
+      return `${oddsPct.toFixed(1)}%`;
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function getProjectedChars(version, half) {
+      return PROJECTED_LEAKS[`${version}-${half}`] || [];
+    }
+
+    function getCharImage(name) {
+      return CHARACTER_IMAGES[name] || "";
+    }
+
+    function renderCharFace(name, cls = "char-face") {
+      const src = getCharImage(name);
+      if (!src) return "";
+      const dim = cls.includes("rm") ? 36 : (cls.includes("sm") ? 26 : 32);
+      return `<img class="${cls}" src="${escapeAttr(src)}" alt="" width="${dim}" height="${dim}" decoding="async" />`;
+    }
+
+    function getAllProjectedChars() {
+      const seen = new Set();
+      const list = [];
+      for (const chars of Object.values(PROJECTED_LEAKS)) {
+        for (const name of chars) {
+          if (!seen.has(name)) {
+            seen.add(name);
+            list.push(name);
+          }
+        }
+      }
+      return list;
+    }
+
+    function getPhaseOrder(version, half) {
+      const vi = VERSIONS.indexOf(version);
+      return (vi >= 0 ? vi : 0) * 2 + (Number(half) === 2 ? 1 : 0);
+    }
+
+    function parsePhaseKey(key) {
+      if (!key) return null;
+      const parts = String(key).split("-");
+      if (!VERSIONS.includes(parts[0])) return null;
+      const half = Number(parts[1]) === 2 ? 2 : (Number(parts[1]) === 1 ? 1 : null);
+      if (!half) return null;
+      return { version: parts[0], half, key: `${parts[0]}-${half}`, label: `${parts[0]} P${half}` };
+    }
+
+    function sortPhases() {
+      state.phases.sort((a, b) => getPhaseOrder(a.version, a.half) - getPhaseOrder(b.version, b.half));
+    }
+
+    function getEndgameInfo() {
+      if (state.endgameMode === "custom") {
+        const toaAstrite = clamp(state.egMoc, 0, 10) * 80;
+        const wwAstrite = clamp(state.egPf, 0, 10) * 80;
+        const emAstrite = clamp(state.egAs, 0, 4) * 100;
+        const jade = toaAstrite + wwAstrite + emAstrite;
+        const pulls = Math.round(jade / 160);
+        const pct = Math.round((jade / 2000) * 100);
+        return { jade, pulls, pct };
+      }
+      const pct = clamp(state.endgamePct, 0, 100);
+      const jade = Math.round((2000 * pct) / 100);
+      const pulls = Math.round(jade / 160);
+      return { jade, pulls, pct };
+    }
+
+    function getPatchIncome() {
+      const base = state.incomeTier === "custom"
+        ? clamp(Math.round(Number(state.customIncomeVal) || 0), 0, 5000)
+        : (INCOME_BASES[state.incomeTier] ?? 78);
+      const eg = getEndgameInfo();
+      const total = base + eg.pulls;
+      const p1 = Math.round(total * PHASE_SPLIT[1]);
+      const p2 = total - p1;
+      return { base, eg, total, p1, p2 };
+    }
+
+    function getIncomeForPhaseIndex(phaseIdx, patch) {
+      return (phaseIdx % 2 === 0) ? patch.p1 : patch.p2;
+    }
+
+    function getTopupTotals(topups) {
+      if (!topups || typeof topups !== "object") return { pulls: 0, usd: 0 };
+      let shards = 0;
+      let usd = 0;
+      for (const pack of SHARD_PACKS) {
+        const qty = Math.max(0, Math.floor(Number(topups[pack.id]) || 0));
+        if (qty > 0) {
+          shards += qty * pack.shards;
+          usd += qty * pack.usd;
+        }
+      }
+      return { pulls: Math.floor(shards / 160), usd };
+    }
+
+    // ---------- Probability Engine ----------
+    const pmfCache = new Map();
+
+    function singleFiveStarPmf(isLc, startPity) {
+      const key = `${isLc ? "W" : "R"}_${startPity}`;
+      if (pmfCache.has(key)) return pmfCache.get(key);
+
+      // Wuthering Waves convene curve: 0.8% base (1-65), soft pity at 66, hard pity 80
+      const hard = 80;
+      const base = 0.008;
+      const maxPulls = Math.max(1, hard - startPity);
+      const pmf = new Float64Array(maxPulls + 1);
+      let surv = 1.0;
+
+      for (let k = 1; k <= maxPulls; k++) {
+        const pity = startPity + k;
+        let p = base;
+        if (pity >= hard) p = 1.0;
+        else if (pity >= 76) p = Math.min(1.0, 0.608 + (pity - 75) * 0.10);
+        else if (pity >= 71) p = Math.min(1.0, 0.208 + (pity - 70) * 0.08);
+        else if (pity >= 66) p = Math.min(1.0, 0.008 + (pity - 65) * 0.04);
+        pmf[k] = surv * p;
+        surv *= (1 - p);
+      }
+
+      pmfCache.set(key, pmf);
+      return pmf;
+    }
+
+    function convolve(a, b) {
+      const out = new Float64Array(a.length + b.length - 1);
+      for (let i = 0; i < a.length; i++) {
+        const ai = a[i];
+        if (ai === 0) continue;
+        for (let j = 0; j < b.length; j++) {
+          const bj = b[j];
+          if (bj !== 0) out[i + j] += ai * bj;
+        }
+      }
+      return out;
+    }
+
+    function featuredCopyPmf(isLc, startPity, guaranteed) {
+      const key = `F_${isLc ? "L" : "C"}_${startPity}_${guaranteed ? 1 : 0}`;
+      if (pmfCache.has(key)) return pmfCache.get(key);
+
+      const first = singleFiveStarPmf(isLc, startPity);
+      if (guaranteed) {
+        pmfCache.set(key, first);
+        return first;
+      }
+
+      const rate = isLc ? LC_RATE : CHAR_RATE;
+      const second = singleFiveStarPmf(isLc, 0);
+      const loseThenWin = convolve(first, second);
+      const out = new Float64Array(loseThenWin.length);
+
+      for (let i = 0; i < first.length; i++) out[i] += rate * first[i];
+      for (let i = 0; i < loseThenWin.length; i++) out[i] += (1 - rate) * loseThenWin[i];
+
+      pmfCache.set(key, out);
+      return out;
+    }
+
+    function copiesPmf(isLc, copies, startPity, guaranteed) {
+      let pmf = new Float64Array([1]);
+      if (copies <= 0) return pmf;
+      pmf = convolve(pmf, featuredCopyPmf(isLc, clamp(startPity, 0, 79), !!guaranteed));
+      if (copies > 1) {
+        const fresh = featuredCopyPmf(isLc, 0, isLc);
+        for (let i = 1; i < copies; i++) pmf = convolve(pmf, fresh);
+      }
+      return pmf;
+    }
+
+    function overflowCostPmf(rawPmf, dedicatedTides) {
+      const tides = Math.max(0, Math.floor(Number(dedicatedTides) || 0));
+      if (tides <= 0) return rawPmf;
+      const maxOut = Math.max(0, rawPmf.length - 1 - tides);
+      const out = new Float64Array(maxOut + 1);
+      for (let k = 0; k < rawPmf.length; k++) {
+        const p = rawPmf[k];
+        if (p === 0) continue;
+        const rem = Math.max(0, k - tides);
+        out[rem] += p;
+      }
+      return out;
+    }
+
+    function combinedFlexPmf(charCopies, lcCopies, charPity, charGuar, lcPity, radiantTides, forgingTides, refundRate) {
+      const resNet = scaleCostPmfForRefund(copiesPmf(false, charCopies, charPity, charGuar), refundRate);
+      const wpnNet = scaleCostPmfForRefund(copiesPmf(true, lcCopies, lcPity, true), refundRate);
+      const resFlex = overflowCostPmf(resNet, radiantTides);
+      const wpnFlex = overflowCostPmf(wpnNet, forgingTides);
+      return {
+        resNet,
+        wpnNet,
+        flexPmf: convolve(resFlex, wpnFlex),
+        rawTotal: convolve(resNet, wpnNet)
+      };
+    }
+
+    function combinedGoalPmf(charCopies, lcCopies, charPity, charGuar, lcPity, lcGuar) {
+      let pmf = new Float64Array([1]);
+
+      if (charCopies > 0) {
+        pmf = convolve(pmf, featuredCopyPmf(false, clamp(charPity, 0, 79), !!charGuar));
+        if (charCopies > 1) {
+          const freshChar = featuredCopyPmf(false, 0, false);
+          for (let i = 1; i < charCopies; i++) {
+            pmf = convolve(pmf, freshChar);
+          }
+        }
+      }
+
+      if (lcCopies > 0) {
+        pmf = convolve(pmf, featuredCopyPmf(true, clamp(lcPity, 0, 79), !!lcGuar));
+        if (lcCopies > 1) {
+          const freshLc = featuredCopyPmf(true, 0, false);
+          for (let i = 1; i < lcCopies; i++) {
+            pmf = convolve(pmf, freshLc);
+          }
+        }
+      }
+
+      return pmf;
+    }
+
+    function scaleCostPmfForRefund(rawPmf, refundRate) {
+      if (!refundRate || refundRate <= 0) return rawPmf;
+      const factor = 1 - refundRate;
+      const maxNet = Math.ceil((rawPmf.length - 1) * factor);
+      const net = new Float64Array(maxNet + 1);
+      for (let k = 0; k < rawPmf.length; k++) {
+        const p = rawPmf[k];
+        if (p === 0) continue;
+        const netK = Math.round(k * factor);
+        net[netK] += p;
+      }
+      return net;
+    }
+
+    function expectedValue(pmf) {
+      let ev = 0;
+      for (let i = 0; i < pmf.length; i++) ev += i * pmf[i];
+      return ev;
+    }
+
+    function cdfAt(pmf, pulls) {
+      if (pulls < 0) return 0;
+      const limit = Math.min(Math.floor(pulls), pmf.length - 1);
+      let sum = 0;
+      for (let i = 0; i <= limit; i++) sum += pmf[i];
+      return Math.min(1, sum);
+    }
+
+    function percentilePulls(pmf, target) {
+      let sum = 0;
+      for (let i = 0; i < pmf.length; i++) {
+        sum += pmf[i];
+        if (sum >= target - 1e-12) return i;
+      }
+      return pmf.length - 1;
+    }
+
+    function advanceRemainingDist(remDist, addedPulls, costPmf) {
+      let maxRem = -1;
+      for (let b = remDist.length - 1; b >= 0; b--) {
+        if (remDist[b] > 1e-15) {
+          maxRem = b;
+          break;
+        }
+      }
+      if (maxRem < 0) return { nextDist: new Float64Array(1), odds: 0 };
+
+      const shiftedMax = Math.max(0, maxRem + addedPulls);
+      const nextDist = new Float64Array(shiftedMax + 1);
+
+      for (let b = 0; b <= maxRem; b++) {
+        const pb = remDist[b];
+        if (pb <= 1e-15) continue;
+        const avail = b + addedPulls;
+        if (avail < 0) continue;
+        const maxC = Math.min(avail, costPmf.length - 1);
+        for (let c = 0; c <= maxC; c++) {
+          const pc = costPmf[c];
+          if (pc <= 1e-15) continue;
+          nextDist[avail - c] += pb * pc;
+        }
+      }
+
+      let odds = 0;
+      for (let i = 0; i < nextDist.length; i++) odds += nextDist[i];
+      return { nextDist, odds: Math.min(1, odds) };
+    }
+
+    // ---------- Option Builders ----------
+    function buildVersionOptions(selected) {
+      return VERSIONS.map(v => `<option value="${v}" ${v === selected ? "selected" : ""}>${v}</option>`).join("");
+    }
+
+    function buildEidolonOptions(copies) {
+      const opts = [`<option value="0" ${copies === 0 ? "selected" : ""}>No Char</option>`];
+      for (let e = 0; e <= 6; e++) {
+        const c = e + 1;
+        opts.push(`<option value="${c}" ${copies === c ? "selected" : ""}>S${e}</option>`);
+      }
+      return opts.join("");
+    }
+
+    function buildSuperimposeOptions(copies) {
+      const opts = [`<option value="0" ${copies === 0 ? "selected" : ""}>R0</option>`];
+      for (let s = 1; s <= 5; s++) {
+        opts.push(`<option value="${s}" ${copies === s ? "selected" : ""}>R${s}</option>`);
+      }
+      return opts.join("");
+    }
+
+    function buildCharSelectOptions(version, half, mode, currentChar) {
+      const projected = getProjectedChars(version, half);
+      const isCustom = mode === "custom" || projected.length === 0 || !projected.includes(currentChar);
+      const opts = projected.map(name =>
+        `<option value="${escapeAttr(name)}" ${!isCustom && currentChar === name ? "selected" : ""}>${escapeHtml(name)}</option>`
+      );
+      opts.push(`<option value="__custom__" ${isCustom ? "selected" : ""}>Custom...</option>`);
+      return opts.join("");
+    }
+
+    // ---------- Rendering ----------
+    function render() {
+      saveState();
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === state.tab);
+      });
+      document.getElementById("roadmapView").style.display = state.tab === "roadmap" ? "" : "none";
+      document.getElementById("simpleView").style.display = state.tab === "simple" ? "" : "none";
+
+      // Sync Account & Income Controls (preserve active input while typing)
+      setInputIfUnfocused("startPulls", state.startPulls);
+      setInputIfUnfocused("startWpnPulls", state.startWpnPulls || 0);
+      setInputIfUnfocused("startJades", state.startJades);
+      setInputIfUnfocused("initCharPity", state.initCharPity);
+      document.getElementById("initCharGuar").checked = !!state.initCharGuar;
+      setInputIfUnfocused("initLcPity", state.initLcPity);
+      const curPhase = parsePhaseKey(state.currentPhase);
+      state.currentPhase = curPhase ? curPhase.key : "";
+      const curPhaseEl = document.getElementById("currentPhase");
+      curPhaseEl.value = state.currentPhase;
+      curPhaseEl.classList.toggle("control-required", !curPhase);
+      const curPhaseReq = document.getElementById("currentPhaseReq");
+      if (curPhaseReq) curPhaseReq.style.display = curPhase ? "none" : "";
+      const addPhaseBtn = document.getElementById("openAddPhaseBtn");
+      if (addPhaseBtn) {
+        addPhaseBtn.disabled = !curPhase;
+        addPhaseBtn.title = curPhase ? "Add a phase to your roadmap" : "Select Current Phase first";
+      }
+      renderIncomeTierControl();
+      setInputIfUnfocused("customIncomeVal", state.customIncomeVal);
+
+      const isCustomIncome = state.incomeTier === "custom";
+      document.getElementById("customIncomeField").style.display = isCustomIncome ? "" : "none";
+      document.getElementById("incomeControlsRow").classList.toggle("has-custom", isCustomIncome);
+
+      const patch = getPatchIncome();
+      document.getElementById("endgameSlider").value = patch.eg.pct;
+      document.getElementById("endgameSlider").disabled = state.endgameMode === "custom";
+      document.getElementById("egModeSlider").classList.toggle("active", state.endgameMode !== "custom");
+      document.getElementById("egModeCustom").classList.toggle("active", state.endgameMode === "custom");
+      document.getElementById("endgameLabel").textContent = `${patch.eg.pct}% (+${patch.eg.pulls})`;
+      document.getElementById("mocSelect").value = state.egMoc;
+      document.getElementById("pfSelect").value = state.egPf;
+      document.getElementById("asSelect").value = state.egAs;
+      document.getElementById("customEgJade").textContent = `${patch.eg.jade.toLocaleString()} Astrite`;
+      document.getElementById("customEgPulls").textContent = `+${patch.eg.pulls} pulls / patch`;
+      document.getElementById("effectivePatchSummary").textContent = `${patch.total}/patch`;
+
+      renderRoadmapTable(patch);
+      renderSimple();
+    }
+
+    function extraPullsForOddsTarget(prevDist, addedThisRow, costPmf, targetProb) {
+      if (!prevDist || !costPmf) return 0;
+      const maxCost = costPmf.length - 1;
+      const costCdf = new Float64Array(costPmf.length);
+      let acc = 0;
+      for (let i = 0; i < costPmf.length; i++) {
+        acc += costPmf[i];
+        costCdf[i] = acc;
+      }
+
+      let maxRem = -1;
+      let prevMass = 0;
+      for (let b = 0; b < prevDist.length; b++) {
+        const p = prevDist[b];
+        if (p > 1e-15) {
+          prevMass += p;
+          maxRem = b;
+        }
+      }
+      // If prior cumulative odds already hit 0%, measure against this row's own added pulls
+      const useOwnOnly = prevMass <= 1e-12;
+      const goal = useOwnOnly ? targetProb : prevMass * targetProb;
+
+      const oddsWithExtra = extra => {
+        if (useOwnOnly) {
+          const idx = Math.floor(addedThisRow + extra);
+          if (idx < 0) return 0;
+          return idx >= maxCost ? costCdf[maxCost] : costCdf[idx];
+        }
+        let sum = 0;
+        for (let b = 0; b <= maxRem; b++) {
+          const pb = prevDist[b];
+          if (pb <= 1e-15) continue;
+          const idx = Math.floor(b + addedThisRow + extra);
+          if (idx < 0) continue;
+          sum += pb * (idx >= maxCost ? 1 : costCdf[idx]);
+        }
+        return sum;
+      };
+
+      if (oddsWithExtra(0) >= goal - 1e-9) return 0;
+      let hi = Math.max(10, maxCost);
+      while (hi < 5000 && oddsWithExtra(hi) < goal - 1e-9) hi *= 2;
+      if (oddsWithExtra(hi) < goal - 1e-9) return null;
+      let lo = 0;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (oddsWithExtra(mid) >= goal - 1e-9) hi = mid;
+        else lo = mid + 1;
+      }
+      return lo;
+    }
+
+    function computeRoadmapData(patch) {
+      const curPhase = parsePhaseKey(state.currentPhase);
+      if (!curPhase) return null;
+
+      const initRadiant = clamp(Math.floor(Number(state.startPulls) || 0), 0, 50000);
+      const initForging = clamp(Math.floor(Number(state.startWpnPulls) || 0), 0, 50000);
+      const initAstritePulls = Math.floor(clamp(Number(state.startJades) || 0, 0, 8000000) / 160);
+      const initPulls = initRadiant + initForging + initAstritePulls;
+
+      let remRadiant = initRadiant;
+      let remForging = initForging;
+      let runningAvgPulls = initAstritePulls;
+      let totalAvgCost = 0;
+      let totalTopupUsd = 0;
+      let remDist = new Float64Array(initAstritePulls + 1);
+      remDist[initAstritePulls] = 1.0;
+
+      const currentIdx = getPhaseOrder(curPhase.version, curPhase.half);
+      let nextIncomeIdx = currentIdx;
+      let prevCumOdds = 1.0;
+      let usedCharInit = false;
+      let usedLcInit = false;
+      let pastCount = 0;
+      let activeCount = 0;
+
+      const rows = state.phases.map(ph => {
+        const phaseIdx = getPhaseOrder(ph.version, ph.half);
+        const charCopies = clamp(ph.charCopies, 0, 7);
+        const lcCopies = clamp(ph.lcCopies, 0, 5);
+        const tu = getTopupTotals(ph.topups);
+        const isSkipped = !!ph.skipped;
+
+        if (phaseIdx < currentIdx) {
+          pastCount++;
+          return {
+            ph,
+            isPast: true,
+            isSkipped,
+            charCopies,
+            lcCopies,
+            tu,
+            skippedIncome: 0,
+            phaseIncome: 0,
+            avgCost: 0,
+            startDisplay: 0,
+            cumOddsPct: 0,
+            phaseOddsPct: 0,
+            cumOddsText: "—",
+            phaseOddsText: "—",
+            need75: 0,
+            need90: 0
+          };
+        }
+
+        if (isSkipped) {
+          // Muted what-if phase: excluded from costs/odds, its phase income naturally saves for later phases
+          return {
+            ph,
+            isPast: false,
+            isSkipped: true,
+            charCopies,
+            lcCopies,
+            tu,
+            skippedIncome: 0,
+            phaseIncome: 0,
+            avgCost: 0,
+            startDisplay: 0,
+            cumOddsPct: 0,
+            phaseOddsPct: 0,
+            cumOddsText: "—",
+            phaseOddsText: "—",
+            need75: 0,
+            need90: 0
+          };
+        }
+
+        activeCount++;
+        let skippedIncome = 0;
+        let phaseIncome = 0;
+
+        if (phaseIdx >= nextIncomeIdx) {
+          for (let idx = nextIncomeIdx; idx < phaseIdx; idx++) {
+            skippedIncome += getIncomeForPhaseIndex(idx, patch);
+          }
+          phaseIncome = getIncomeForPhaseIndex(phaseIdx, patch);
+          nextIncomeIdx = phaseIdx + 1;
+        } else {
+          // Shares the same phase as a previous active row
+          skippedIncome = 0;
+          phaseIncome = 0;
+        }
+
+        const rowCharPity = (!usedCharInit && charCopies > 0) ? clamp(state.initCharPity, 0, 79) : 0;
+        const rowCharGuar = (!usedCharInit && charCopies > 0) ? !!state.initCharGuar : false;
+        const rowLcPity = (!usedLcInit && lcCopies > 0) ? clamp(state.initLcPity, 0, 79) : 0;
+        const rowLcGuar = true;
+
+        if (charCopies > 0) usedCharInit = true;
+        if (lcCopies > 0) usedLcInit = true;
+
+        const resAvailNow = Math.round(remRadiant);
+        const wpnAvailNow = Math.round(remForging);
+        const pools = combinedFlexPmf(
+          charCopies,
+          lcCopies,
+          rowCharPity,
+          rowCharGuar,
+          rowLcPity,
+          resAvailNow,
+          wpnAvailNow,
+          ROADMAP_STARLIGHT_REFUND
+        );
+        const netPmf = pools.flexPmf;
+        const avgCost = Math.round(expectedValue(pools.rawTotal));
+        const resAvgUse = expectedValue(pools.resNet);
+        const wpnAvgUse = expectedValue(pools.wpnNet);
+        const resUsedFromTides = Math.min(resAvailNow, resAvgUse);
+        const wpnUsedFromTides = Math.min(wpnAvailNow, wpnAvgUse);
+        const flexAvgCost = (resAvgUse - resUsedFromTides) + (wpnAvgUse - wpnUsedFromTides);
+        totalAvgCost += avgCost;
+        totalTopupUsd += tu.usd;
+
+        const startFlex = runningAvgPulls + skippedIncome;
+        const startDisplay = Math.round(startFlex + resAvailNow + wpnAvailNow);
+        runningAvgPulls = startFlex + phaseIncome + tu.pulls - flexAvgCost;
+        remRadiant = Math.max(0, remRadiant - resAvgUse);
+        remForging = Math.max(0, remForging - wpnAvgUse);
+
+        const addedThisRow = skippedIncome + phaseIncome + tu.pulls;
+        const prevDist = remDist;
+        const need75 = extraPullsForOddsTarget(prevDist, addedThisRow, netPmf, 0.75);
+        const need90 = extraPullsForOddsTarget(prevDist, addedThisRow, netPmf, 0.90);
+
+        const step = advanceRemainingDist(remDist, addedThisRow, netPmf);
+        remDist = step.nextDist;
+        const cumOdds = step.odds;
+        const phaseOdds = prevCumOdds > 1e-12
+          ? Math.min(1, cumOdds / prevCumOdds)
+          : cdfAt(netPmf, addedThisRow);
+        prevCumOdds = cumOdds;
+
+        return {
+          ph,
+          isPast: false,
+          isSkipped: false,
+          charCopies,
+          lcCopies,
+          tu,
+          skippedIncome,
+          phaseIncome,
+          avgCost,
+          startDisplay,
+          cumOddsPct: cumOdds * 100,
+          phaseOddsPct: phaseOdds * 100,
+          cumOddsText: formatOddsPct(cumOdds * 100),
+          phaseOddsText: formatOddsPct(phaseOdds * 100),
+          need75,
+          need90
+        };
+      });
+
+      return { initPulls, initRadiant, initForging, initAstritePulls, rows, totalAvgCost, totalTopupUsd, pastCount, activeCount };
+    }
+
+    function renderRoadmapTable(patch) {
+      const tbody = document.getElementById("roadmapBody");
+      const totalSpentEl = document.getElementById("roadmapTotalSpent");
+      const clearPastBtn = document.getElementById("clearPastBtn");
+      const curPhase = parsePhaseKey(state.currentPhase);
+
+      if (!curPhase) {
+        const savedNote = state.phases.length > 0
+          ? `<div style="margin-top:4px;font-size:11px;color:var(--dim);">Your ${state.phases.length} planned phase${state.phases.length === 1 ? "" : "s"} will appear once Current Phase is set.</div>`
+          : "";
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" style="text-align:center;color:var(--muted);padding:28px 12px;">
+              <div>Select your <strong style="color:var(--text);">Current Phase</strong> above to start tracking income and planning phases.</div>
+              ${savedNote}
+            </td>
+          </tr>
+        `;
+        if (clearPastBtn) clearPastBtn.style.display = "none";
+        if (totalSpentEl) {
+          totalSpentEl.style.display = "none";
+          totalSpentEl.innerHTML = "";
+        }
+        return;
+      }
+
+      if (state.phases.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" style="text-align:center;color:var(--muted);padding:26px 12px;">
+              No phases planned yet. Click <strong>+ Add Phase</strong> below to start.
+            </td>
+          </tr>
+        `;
+        if (clearPastBtn) clearPastBtn.style.display = "none";
+        if (totalSpentEl) {
+          totalSpentEl.style.display = "none";
+          totalSpentEl.innerHTML = "";
+        }
+        return;
+      }
+
+      const { rows, totalAvgCost, totalTopupUsd, pastCount, activeCount } = computeRoadmapData(patch);
+
+      if (clearPastBtn) {
+        if (pastCount > 0) {
+          clearPastBtn.style.display = "";
+          clearPastBtn.textContent = `Clear past (${pastCount})`;
+        } else {
+          clearPastBtn.style.display = "none";
+        }
+      }
+
+      const formatOddsTip = r => {
+        if (r.need90 === 0) return "At least 90% odds";
+        const parts = [];
+        if (r.need75 > 0) parts.push(`+${r.need75} pulls for 75%`);
+        if (r.need90 > 0) parts.push(`+${r.need90} pulls for 90%`);
+        return parts.length ? parts.join(" · ") : "Add more pulls to reach 75%/90%";
+      };
+
+      const rowsHtml = rows.map(r => {
+        const { ph, isPast, isSkipped, charCopies, lcCopies, tu, skippedIncome, phaseIncome, avgCost, startDisplay, cumOddsPct, phaseOddsPct, cumOddsText, phaseOddsText } = r;
+        const projected = getProjectedChars(ph.version, ph.half);
+        const isCustomChar = ph.characterMode === "custom" || projected.length === 0 || !projected.includes(ph.character);
+        const isMuted = isPast || isSkipped;
+        const rowCls = isPast ? "row-past" : (isSkipped ? "row-skipped" : "");
+        const oddsTip = !isMuted ? escapeAttr(formatOddsTip(r)) : "";
+
+        const eyeSvg = isSkipped
+          ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`
+          : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+
+        return `
+          <tr class="${rowCls}">
+            <td style="white-space:nowrap;">
+              <div style="display:inline-flex;align-items:center;gap:4px;">
+                <select class="goal-select num" data-phase-ver="${ph.id}" aria-label="Patch Version">
+                  ${buildVersionOptions(ph.version)}
+                </select>
+                <select class="goal-select num" data-phase-half="${ph.id}" aria-label="Patch Half">
+                  <option value="1" ${Number(ph.half) === 1 ? "selected" : ""}>P1</option>
+                  <option value="2" ${Number(ph.half) === 2 ? "selected" : ""}>P2</option>
+                </select>
+              </div>
+            </td>
+            <td>
+              ${isCustomChar
+                ? (projected.length > 0
+                    ? `<div class="rm-name-wrap">
+                        <input class="cell-input rm-name-input" data-char="${ph.id}" value="${escapeAttr(ph.character)}" placeholder="Custom name" />
+                        <button type="button" class="rm-drop-btn" data-rm-drop="${ph.id}" aria-label="Choose projected character for this phase" aria-expanded="false" title="Projected characters for ${ph.version} P${ph.half}">&#9662;</button>
+                        <div class="rm-drop-menu" role="listbox" aria-label="Projected characters for ${ph.version} P${ph.half}">
+                          ${projected.map(name => `
+                            <button type="button" class="st-drop-opt" data-rm-pick-id="${ph.id}" data-rm-pick="${escapeAttr(name)}">${renderCharFace(name, "char-face sm")}<span>${escapeHtml(name)}</span></button>
+                          `).join("")}
+                        </div>
+                      </div>`
+                    : `<input class="cell-input" style="width:214px;" data-char="${ph.id}" value="${escapeAttr(ph.character)}" placeholder="Custom name" />`)
+                : `<div class="rm-name-wrap">
+                    <button type="button" class="rm-char-trigger" data-rm-drop="${ph.id}" aria-label="Choose character for this phase" aria-expanded="false">
+                      ${renderCharFace(ph.character, "char-face rm")}
+                      <span class="rm-char-trigger-label">${escapeHtml(ph.character)}</span>
+                    </button>
+                    <button type="button" class="rm-drop-btn" data-rm-drop="${ph.id}" aria-label="Open character list" aria-expanded="false" tabindex="-1">&#9662;</button>
+                    <div class="rm-drop-menu" role="listbox" aria-label="Projected characters for ${ph.version} P${ph.half}">
+                      ${projected.map(name => `
+                        <button type="button" class="st-drop-opt ${ph.character === name ? "active" : ""}" data-rm-pick-id="${ph.id}" data-rm-pick="${escapeAttr(name)}">${renderCharFace(name, "char-face sm")}<span>${escapeHtml(name)}</span></button>
+                      `).join("")}
+                      <button type="button" class="st-drop-opt" data-rm-pick-id="${ph.id}" data-rm-pick="__custom__"><span>Custom...</span></button>
+                    </div>
+                  </div>`}
+            </td>
+            <td>
+              <select class="goal-select" data-eidolon="${ph.id}">
+                ${buildEidolonOptions(charCopies)}
+              </select>
+            </td>
+            <td>
+              <select class="goal-select" data-superimpose="${ph.id}">
+                ${buildSuperimposeOptions(lcCopies)}
+              </select>
+            </td>
+            <td class="num">
+              ${isPast
+                ? `<span class="past-badge" title="Earlier than Current Phase — excluded from calculations">Past</span>`
+                : (isSkipped
+                    ? `<span class="skip-badge" title="Temporarily skipped — pulls are saved for later phases">Skipped</span>`
+                    : `<div class="${startDisplay < 0 ? "neg" : ""}">${startDisplay}</div>
+                       ${skippedIncome > 0 ? `<div style="font-size:10px;color:var(--muted);">+${skippedIncome} saved</div>` : ""}`)}
+            </td>
+            <td class="num">${isMuted ? `<span style="color:var(--dim);">—</span>` : `+${phaseIncome}`}</td>
+            <td class="num">
+              ${isMuted
+                ? `<span style="color:var(--dim);">—</span>`
+                : `<div style="display:inline-flex;align-items:center;gap:4px;">
+                    <button type="button" class="btn sm" data-topup="${ph.id}">
+                      ${tu.pulls > 0 ? `+${tu.pulls} pulls` : "+ Top-Up"}
+                    </button>
+                    ${tu.pulls > 0
+                      ? `<button type="button" class="btn danger-ghost sm" data-clear-topup="${ph.id}" title="Clear top-up" style="padding:4px 6px;">&times;</button>`
+                      : ""}
+                  </div>`}
+            </td>
+            <td class="num">${isMuted ? `<span style="color:var(--dim);">—</span>` : avgCost}</td>
+            <td class="num" ${oddsTip ? `title="${oddsTip}"` : ""}>
+              ${isMuted
+                ? `<span style="color:var(--dim);">—</span>`
+                : `<div>${cumOddsText}</div>
+                   <div class="odds-bar"><i style="width:${Math.min(100, Math.max(0, cumOddsPct)).toFixed(1)}%;"></i></div>`}
+            </td>
+            <td class="num" ${oddsTip ? `title="${oddsTip}"` : ""}>
+              ${isMuted
+                ? `<span style="color:var(--dim);">—</span>`
+                : `<div>${phaseOddsText}</div>
+                   <div class="odds-bar"><i style="width:${Math.min(100, Math.max(0, phaseOddsPct)).toFixed(1)}%;"></i></div>`}
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              <div class="row-actions">
+                ${isPast ? "" : `<button type="button" class="btn ghost sm row-action-btn ${isSkipped ? "is-skipped" : ""}" data-skip="${ph.id}" title="${isSkipped ? "Include phase in plan" : "Skip phase (what-if)"}" aria-label="${isSkipped ? "Include phase in plan" : "Skip phase"}" aria-pressed="${isSkipped ? "true" : "false"}">${eyeSvg}</button>`}
+                <button type="button" class="btn danger-ghost sm row-action-btn" data-del="${ph.id}" title="Delete phase" aria-label="Delete phase">&times;</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.innerHTML = rowsHtml;
+
+      if (totalSpentEl) {
+        if (activeCount > 0) {
+          totalSpentEl.style.display = "";
+          const usdPart = totalTopupUsd > 0
+            ? ` <span style="color:var(--dim);margin:0 5px;">&middot;</span> <strong>$${totalTopupUsd.toFixed(2)}</strong> top-ups`
+            : "";
+          totalSpentEl.innerHTML = `Total Pulls Spent (Avg): <strong>${totalAvgCost.toLocaleString()} pulls</strong>${usdPart}`;
+        } else {
+          totalSpentEl.style.display = "none";
+          totalSpentEl.innerHTML = "";
+        }
+      }
+    }
+
+    // ---------- Shareable Image Export ----------
+    let copyStatusTimer = null;
+
+    function showCopyStatus(msg) {
+      const el = document.getElementById("copyStatus");
+      if (!el) return;
+      el.textContent = msg;
+      clearTimeout(copyStatusTimer);
+      copyStatusTimer = setTimeout(() => {
+        el.textContent = "";
+      }, 2800);
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function truncateText(ctx, text, maxWidth) {
+      const str = String(text ?? "");
+      if (ctx.measureText(str).width <= maxWidth) return str;
+      let out = str;
+      while (out.length > 1 && ctx.measureText(out + "…").width > maxWidth) {
+        out = out.slice(0, -1);
+      }
+      return out + "…";
+    }
+
+    function formatGoalLabel(charCopies, lcCopies) {
+      const charPart = charCopies > 0 ? `S${charCopies - 1}` : "No Char";
+      const lcPart = `R${lcCopies}`;
+      return `${charPart} ${lcPart}`;
+    }
+
+    const canvasImgCache = new Map();
+
+    function loadCanvasImage(src) {
+      if (!src) return Promise.resolve(null);
+      if (canvasImgCache.has(src)) return canvasImgCache.get(src);
+      const promise = new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+      canvasImgCache.set(src, promise);
+      return promise;
+    }
+
+    async function loadCanvasImages(names) {
+      const map = new Map();
+      const unique = [...new Set(names.map(n => (n || "").trim()).filter(Boolean))];
+      await Promise.all(unique.map(async name => {
+        const src = getCharImage(name);
+        if (!src) return;
+        const img = await loadCanvasImage(src);
+        if (img) map.set(name, img);
+      }));
+      return map;
+    }
+
+    function drawPortraitSquare(ctx, img, x, y, size, radius = 6) {
+      ctx.save();
+      drawRoundRect(ctx, x, y, size, size, radius);
+      ctx.clip();
+      ctx.fillStyle = "#1d1d22";
+      ctx.fillRect(x, y, size, size);
+      const iw = img.naturalWidth || img.width || size;
+      const ih = img.naturalHeight || img.height || size;
+      const scale = Math.max(size / iw, size / ih);
+      const sw = size / scale;
+      const sh = size / scale;
+      const sx = (iw - sw) / 2;
+      const sy = (ih - sh) / 2;
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, size, size);
+      ctx.restore();
+      ctx.save();
+      drawRoundRect(ctx, x, y, size, size, radius);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderIncomeTierIcons(icons) {
+      if (!icons || icons.length === 0) return "";
+      return `<span class="income-dd-icons">${icons.map(src => `<img class="ui-icon dd" src="${escapeAttr(src)}" alt="" width="16" height="16" />`).join("")}</span>`;
+    }
+
+    function renderIncomeTierControl() {
+      const btn = document.getElementById("incomeTierBtn");
+      const menu = document.getElementById("incomeTierMenu");
+      if (!btn || !menu) return;
+      const active = INCOME_TIER_OPTIONS.find(o => o.value === state.incomeTier) || INCOME_TIER_OPTIONS[0];
+      btn.innerHTML = `${renderIncomeTierIcons(active.icons)}<span class="income-dd-label">${escapeHtml(active.label)}</span>`;
+      btn.title = active.title || active.label;
+      menu.innerHTML = INCOME_TIER_OPTIONS.map(opt => `
+        <button type="button" class="income-dd-opt ${opt.value === active.value ? "active" : ""}" data-income-opt="${opt.value}" role="option" aria-selected="${opt.value === active.value ? "true" : "false"}" ${opt.title ? `title="${escapeAttr(opt.title)}"` : ""}>
+          ${renderIncomeTierIcons(opt.icons)}
+          <span>${escapeHtml(opt.label)}</span>
+        </button>
+      `).join("");
+    }
+
+    function buildRoadmapCanvas(imgMap = null, uiIcons = null) {
+      const patch = getPatchIncome();
+      const data = computeRoadmapData(patch);
+      if (!data) return null;
+      const rows = data.rows.filter(r => !r.isPast && !r.isSkipped);
+      if (rows.length === 0) return null;
+      const { initRadiant, initForging, initAstritePulls, totalAvgCost, totalTopupUsd } = data;
+      const fontSans = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+      const pad = 28;
+      const width = 980;
+      const headerH = 74;
+      const tableHeadH = 38;
+      const rowH = 52;
+      const footerH = 44;
+      const cardH = tableHeadH + rows.length * rowH + footerH;
+      const height = pad + headerH + cardH + pad;
+
+      const dpr = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      // Background
+      ctx.fillStyle = "#09090b";
+      ctx.fillRect(0, 0, width, height);
+
+      // Title
+      ctx.fillStyle = "#f4f4f5";
+      ctx.font = `600 18px ${fontSans}`;
+      ctx.fillText("WuWa Convene Planner — Roadmap", pad, pad + 20);
+
+      // Summary metadata line (with matching inline icons when available)
+      const activeTier = INCOME_TIER_OPTIONS.find(o => o.value === state.incomeTier) || INCOME_TIER_OPTIONS[0];
+      const curPhase = parsePhaseKey(state.currentPhase);
+      const charPityStr = `Resonator Pity ${clamp(state.initCharPity, 0, 79)}${state.initCharGuar ? " (Guar.)" : ""}`;
+      const lcPityStr = `Weapon Pity ${clamp(state.initLcPity, 0, 79)}`;
+      ctx.font = `400 12px ${fontSans}`;
+      let mx = pad;
+      const my = pad + 44;
+      const drawMetaText = txt => {
+        ctx.fillStyle = "#9ca3af";
+        ctx.fillText(txt, mx, my);
+        mx += ctx.measureText(txt).width;
+      };
+      const drawMetaIcon = key => {
+        const icon = uiIcons && uiIcons[key];
+        if (!icon) return;
+        ctx.drawImage(icon, mx, my - 11, 13, 13);
+        mx += 16;
+      };
+      drawMetaText(`Current: ${curPhase.label}  •  `);
+      drawMetaIcon("pass");
+      drawMetaText(`${initRadiant.toLocaleString()}`);
+      if (initForging > 0) {
+        drawMetaText("  ");
+        drawMetaIcon("forging");
+        drawMetaText(`${initForging.toLocaleString()}`);
+      }
+      if (initAstritePulls > 0 || (initRadiant === 0 && initForging === 0)) {
+        drawMetaText(`  +${initAstritePulls.toLocaleString()} flex`);
+      }
+      drawMetaText(`  •  ${charPityStr}  •  ${lcPityStr}  •  Income: ${activeTier.short} (${patch.total}/patch)`);
+
+      // Table Card
+      const cardX = pad;
+      const cardY = pad + headerH;
+      const cardW = width - pad * 2;
+      drawRoundRect(ctx, cardX, cardY, cardW, cardH, 10);
+      ctx.fillStyle = "#111113";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const cols = [
+        { label: "Phase", x: cardX + 16 },
+        { label: "Character", x: cardX + 96 },
+        { label: "Goal", x: cardX + 318 },
+        { label: "Start", x: cardX + 408 },
+        { label: "Income", x: cardX + 486 },
+        { label: "Top-Up", x: cardX + 556 },
+        { label: "Avg Cost", x: cardX + 634 },
+        { label: "Cumulative Odds", x: cardX + 712 },
+        { label: "Individual Odds", x: cardX + 826 }
+      ];
+
+      // Table Header
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = `500 11px ${fontSans}`;
+      for (const c of cols) {
+        ctx.fillText(c.label, c.x, cardY + 23);
+      }
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+      ctx.beginPath();
+      ctx.moveTo(cardX, cardY + tableHeadH);
+      ctx.lineTo(cardX + cardW, cardY + tableHeadH);
+      ctx.stroke();
+
+      // Table Rows
+      rows.forEach((r, idx) => {
+        const yTop = cardY + tableHeadH + idx * rowH;
+        const yMid = yTop + 30;
+
+        if (idx > 0) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
+          ctx.beginPath();
+          ctx.moveTo(cardX, yTop);
+          ctx.lineTo(cardX + cardW, yTop);
+          ctx.stroke();
+        }
+
+        // Phase
+        ctx.fillStyle = "#f4f4f5";
+        ctx.font = `600 12px ${fontSans}`;
+        ctx.fillText(`${r.ph.version} P${r.ph.half}`, cols[0].x, yMid);
+
+        // Character (+ portrait square if available)
+        const rawCharName = (r.ph.character || "").trim();
+        const charName = rawCharName || "Custom";
+        const img = imgMap && rawCharName ? imgMap.get(rawCharName) : null;
+        let charTextX = cols[1].x;
+        let charMaxW = 208;
+        if (img) {
+          const pSize = 32;
+          drawPortraitSquare(ctx, img, cols[1].x, yTop + (rowH - pSize) / 2, pSize, 6);
+          charTextX += pSize + 9;
+          charMaxW -= pSize + 9;
+        }
+        ctx.fillStyle = rawCharName ? "#f4f4f5" : "#6b7280";
+        ctx.font = `500 12px ${fontSans}`;
+        ctx.fillText(truncateText(ctx, charName, charMaxW), charTextX, yMid);
+
+        // Goal
+        ctx.fillStyle = "#f4f4f5";
+        ctx.font = `500 12px ${fontSans}`;
+        ctx.fillText(formatGoalLabel(r.charCopies, r.lcCopies), cols[2].x, yMid);
+
+        // Start (+ saved sublabel if any)
+        ctx.fillStyle = r.startDisplay < 0 ? "#fca5a5" : "#f4f4f5";
+        ctx.font = `500 12px ${fontSans}`;
+        if (r.skippedIncome > 0) {
+          ctx.fillText(String(r.startDisplay), cols[3].x, yTop + 24);
+          ctx.fillStyle = "#9ca3af";
+          ctx.font = `400 10px ${fontSans}`;
+          ctx.fillText(`+${r.skippedIncome} saved`, cols[3].x, yTop + 38);
+        } else {
+          ctx.fillText(String(r.startDisplay), cols[3].x, yMid);
+        }
+
+        // Income
+        ctx.fillStyle = "#f4f4f5";
+        ctx.font = `400 12px ${fontSans}`;
+        ctx.fillText(`+${r.phaseIncome}`, cols[4].x, yMid);
+
+        // Top-Up
+        ctx.fillStyle = r.tu.pulls > 0 ? "#f4f4f5" : "#6b7280";
+        ctx.fillText(r.tu.pulls > 0 ? `+${r.tu.pulls}` : "—", cols[5].x, yMid);
+
+        // Avg Cost
+        ctx.fillStyle = "#f4f4f5";
+        ctx.fillText(String(r.avgCost), cols[6].x, yMid);
+
+        // Cumulative Odds + bar
+        ctx.fillStyle = "#f4f4f5";
+        ctx.font = `600 12px ${fontSans}`;
+        ctx.fillText(r.cumOddsText, cols[7].x, yTop + 23);
+        drawRoundRect(ctx, cols[7].x, yTop + 31, 82, 5, 3);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.fill();
+        const cumW = Math.max(0, Math.min(82, (r.cumOddsPct / 100) * 82));
+        if (cumW > 0) {
+          drawRoundRect(ctx, cols[7].x, yTop + 31, cumW, 5, 3);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+        }
+
+        // Individual Odds + bar
+        ctx.fillStyle = "#f4f4f5";
+        ctx.font = `600 12px ${fontSans}`;
+        ctx.fillText(r.phaseOddsText, cols[8].x, yTop + 23);
+        drawRoundRect(ctx, cols[8].x, yTop + 31, 82, 5, 3);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.fill();
+        const indW = Math.max(0, Math.min(82, (r.phaseOddsPct / 100) * 82));
+        if (indW > 0) {
+          drawRoundRect(ctx, cols[8].x, yTop + 31, indW, 5, 3);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+        }
+      });
+
+      // Card Footer
+      const footY = cardY + tableHeadH + rows.length * rowH;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+      ctx.beginPath();
+      ctx.moveTo(cardX, footY);
+      ctx.lineTo(cardX + cardW, footY);
+      ctx.stroke();
+
+      const totalText = totalTopupUsd > 0
+        ? `Total Pulls Spent (Avg): ${totalAvgCost.toLocaleString()} pulls  ·  $${totalTopupUsd.toFixed(2)} top-ups`
+        : `Total Pulls Spent (Avg): ${totalAvgCost.toLocaleString()} pulls`;
+      ctx.fillStyle = "#f4f4f5";
+      ctx.font = `600 12px ${fontSans}`;
+      const tw = ctx.measureText(totalText).width;
+      ctx.fillText(totalText, cardX + cardW - 16 - tw, footY + 26);
+
+      return canvas;
+    }
+
+    function buildSimpleCanvas(imgMap = null, uiIcons = null) {
+      const s = state.simple;
+      let totalChars = 0;
+      let totalLcs = 0;
+      for (const t of s.targets) {
+        totalChars += clamp(t.charCopies, 0, 7);
+        totalLcs += clamp(t.lcCopies, 0, 5);
+      }
+
+      const radiantPulls = clamp(Math.floor(Number(s.pulls) || 0), 0, 50000);
+      const forgingPulls = clamp(Math.floor(Number(s.wpnPulls) || 0), 0, 50000);
+      const astritePulls = Math.floor(clamp(Number(s.jades) || 0, 0, 8000000) / 160);
+      const totalPulls = radiantPulls + forgingPulls + astritePulls;
+      const refund = clamp(s.starlight, 0, 0.25);
+
+      const pools = combinedFlexPmf(
+        totalChars,
+        totalLcs,
+        clamp(s.charPity, 0, 79),
+        !!s.charGuar,
+        clamp(s.lcPity, 0, 79),
+        radiantPulls,
+        forgingPulls,
+        refund
+      );
+      const netPmf = pools.rawTotal;
+      const odds = cdfAt(pools.flexPmf, astritePulls) * 100;
+      const avgPulls = Math.round(expectedValue(netPmf));
+
+      const pcts = [
+        { label: "50%", pulls: percentilePulls(netPmf, 0.50) },
+        { label: "75%", pulls: percentilePulls(netPmf, 0.75) },
+        { label: "90%", pulls: percentilePulls(netPmf, 0.90) },
+        { label: "99%", pulls: percentilePulls(netPmf, 0.99) },
+        { label: "100% (Worst Case)", pulls: percentilePulls(netPmf, 1.0) }
+      ];
+
+      const fontSans = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+      const pad = 28;
+      const width = 620;
+      const headerH = 72;
+      const targetRowH = 34;
+      const targetsCardH = 44 + s.targets.length * targetRowH + 10;
+      const resultsCardH = 286;
+      const height = pad + headerH + resultsCardH + 14 + targetsCardH + pad;
+
+      const dpr = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = "#09090b";
+      ctx.fillRect(0, 0, width, height);
+
+      // Header
+      ctx.fillStyle = "#f4f4f5";
+      ctx.font = `600 18px ${fontSans}`;
+      ctx.fillText("WuWa Convene Planner — Simple Calculator", pad, pad + 20);
+
+      ctx.font = `400 12px ${fontSans}`;
+      let smx = pad;
+      const smy = pad + 44;
+      const sPassIcon = uiIcons && uiIcons.pass;
+      const sForgingIcon = uiIcons && uiIcons.forging;
+      const sRad = clamp(Math.floor(Number(s.pulls) || 0), 0, 50000);
+      const sFrg = clamp(Math.floor(Number(s.wpnPulls) || 0), 0, 50000);
+      const sAst = Math.floor(clamp(Number(s.jades) || 0, 0, 8000000) / 160);
+      if (sPassIcon) {
+        ctx.drawImage(sPassIcon, smx, smy - 11, 13, 13);
+        smx += 16;
+      }
+      ctx.fillStyle = "#9ca3af";
+      ctx.fillText(String(sRad), smx, smy);
+      smx += ctx.measureText(String(sRad)).width;
+      if (sFrg > 0) {
+        smx += 8;
+        if (sForgingIcon) {
+          ctx.drawImage(sForgingIcon, smx, smy - 11, 13, 13);
+          smx += 16;
+        }
+        ctx.fillText(String(sFrg), smx, smy);
+        smx += ctx.measureText(String(sFrg)).width;
+      }
+      const meta = ` (+${sAst} Astrite)  •  Res. Pity ${clamp(s.charPity, 0, 79)}${s.charGuar ? " (Guar.)" : ""}  •  Wpn Pity ${clamp(s.lcPity, 0, 79)}  •  Coral ${(refund * 100).toFixed(1).replace(/\.0$/, "")}%`;
+      ctx.fillText(truncateText(ctx, meta, width - pad - smx), smx, smy);
+
+      // Results Card
+      const cardW = width - pad * 2;
+      const resY = pad + headerH;
+      drawRoundRect(ctx, pad, resY, cardW, resultsCardH, 10);
+      ctx.fillStyle = "#111113";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.stroke();
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = `500 11px ${fontSans}`;
+      ctx.fillText("Success Odds", pad + 18, resY + 24);
+
+      ctx.fillStyle = "#f4f4f5";
+      ctx.font = `700 38px ${fontSans}`;
+      ctx.fillText(formatOddsPct(odds), pad + 18, resY + 66);
+
+      const barW = cardW - 36;
+      drawRoundRect(ctx, pad + 18, resY + 80, barW, 7, 4);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fill();
+      const fillW = Math.max(0, Math.min(barW, (odds / 100) * barW));
+      if (fillW > 0) {
+        drawRoundRect(ctx, pad + 18, resY + 80, fillW, 7, 4);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+      }
+
+      // Confidence rows
+      let cy = resY + 112;
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = `500 11px ${fontSans}`;
+      ctx.fillText("Confidence", pad + 18, cy);
+      ctx.fillText("Pulls Needed", pad + cardW - 108, cy);
+      cy += 8;
+
+      pcts.forEach(p => {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.beginPath();
+        ctx.moveTo(pad + 18, cy);
+        ctx.lineTo(pad + cardW - 18, cy);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f4f4f5";
+        ctx.font = `400 12px ${fontSans}`;
+        ctx.fillText(p.label, pad + 18, cy + 17);
+        const valStr = `${p.pulls} pulls`;
+        const vw = ctx.measureText(valStr).width;
+        ctx.fillText(valStr, pad + cardW - 18 - vw, cy + 17);
+        cy += 24;
+      });
+
+      // Average Pulls Box
+      const avgBoxY = resY + resultsCardH - 44;
+      drawRoundRect(ctx, pad + 18, avgBoxY, cardW - 36, 30, 6);
+      ctx.fillStyle = "#09090b";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+      ctx.stroke();
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = `400 11px ${fontSans}`;
+      ctx.fillText("Average Pulls Required", pad + 28, avgBoxY + 19);
+      const avgStr = `${avgPulls} pulls`;
+      ctx.fillStyle = "#f4f4f5";
+      ctx.font = `600 13px ${fontSans}`;
+      ctx.fillText(avgStr, pad + cardW - 28 - ctx.measureText(avgStr).width, avgBoxY + 19);
+
+      // Targets Card
+      const tgtY = resY + resultsCardH + 14;
+      drawRoundRect(ctx, pad, tgtY, cardW, targetsCardH, 10);
+      ctx.fillStyle = "#111113";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.stroke();
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = `500 11px ${fontSans}`;
+      ctx.fillText("Targets", pad + 18, tgtY + 24);
+      const tgtSummary = `${totalChars} char, ${totalLcs} LC`;
+      ctx.fillText(tgtSummary, pad + cardW - 18 - ctx.measureText(tgtSummary).width, tgtY + 24);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+      ctx.beginPath();
+      ctx.moveTo(pad + 18, tgtY + 34);
+      ctx.lineTo(pad + cardW - 18, tgtY + 34);
+      ctx.stroke();
+
+      s.targets.forEach((t, idx) => {
+        const rowTop = tgtY + 40 + idx * targetRowH;
+        const rowBase = rowTop + 21;
+        if (idx > 0) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+          ctx.beginPath();
+          ctx.moveTo(pad + 18, rowTop);
+          ctx.lineTo(pad + cardW - 18, rowTop);
+          ctx.stroke();
+        }
+        const rawName = (t.name || "").trim();
+        const name = rawName || `Character ${idx + 1}`;
+        const img = imgMap && rawName ? imgMap.get(rawName) : null;
+        let nameX = pad + 18;
+        let maxW = cardW - 140;
+        if (img) {
+          const pSize = 22;
+          drawPortraitSquare(ctx, img, nameX, rowTop + (targetRowH - pSize) / 2, pSize, 5);
+          nameX += pSize + 8;
+          maxW -= pSize + 8;
+        }
+        ctx.fillStyle = "#f4f4f5";
+        ctx.font = `500 12px ${fontSans}`;
+        ctx.fillText(truncateText(ctx, name, maxW), nameX, rowBase);
+
+        const goal = formatGoalLabel(clamp(t.charCopies, 0, 7), clamp(t.lcCopies, 0, 5));
+        ctx.fillStyle = "#9ca3af";
+        ctx.font = `500 12px ${fontSans}`;
+        ctx.fillText(goal, pad + cardW - 18 - ctx.measureText(goal).width, rowBase);
+      });
+
+      return canvas;
+    }
+
+    let shareImgDataUrl = "";
+    let shareImgFilename = "wuwa-convene-roadmap.png";
+    let shareLinkUrl = "";
+
+    function openSharePlanModal({ previewUrl, linkUrl, note, filename }) {
+      shareImgDataUrl = previewUrl || "";
+      shareImgFilename = filename || "wuwa-convene-roadmap.png";
+      shareLinkUrl = linkUrl || "";
+
+      document.getElementById("shareImgPreview").src = shareImgDataUrl;
+      const linkSection = document.getElementById("shareLinkSection");
+      const linkInput = document.getElementById("shareLinkInput");
+      const copyBtn = document.getElementById("copyShareLinkBtn");
+      const noteEl = document.getElementById("shareModalNote");
+
+      if (linkSection && linkInput && copyBtn) {
+        linkSection.style.display = "";
+        linkInput.value = shareLinkUrl;
+        copyBtn.style.display = shareLinkUrl ? "" : "none";
+        linkInput.style.display = shareLinkUrl ? "" : "none";
+      }
+      if (noteEl && note) {
+        noteEl.textContent = note;
+      }
+
+      const modal = document.getElementById("sharePlanModal");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeSharePlanModal() {
+      const modal = document.getElementById("sharePlanModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    function buildShareSummary(isRoadmap) {
+      if (isRoadmap) {
+        const patch = getPatchIncome();
+        const data = computeRoadmapData(patch);
+        const upcoming = data ? data.rows.filter(r => !r.isPast) : [];
+        if (upcoming.length === 0) {
+          return { title: "WuWa Convene Planner — Roadmap", description: "Shared Wuthering Waves convene plan." };
+        }
+        const first = upcoming[0];
+        const last = upcoming[upcoming.length - 1];
+        const range = upcoming.length === 1
+          ? `${first.ph.version} P${first.ph.half}`
+          : `${first.ph.version} P${first.ph.half} → ${last.ph.version} P${last.ph.half}`;
+        const items = upcoming.slice(0, 4).map(r => {
+          const name = (r.ph.character || "").trim() || "Custom";
+          return `${name} (${formatGoalLabel(r.charCopies, r.lcCopies)})`;
+        });
+        if (upcoming.length > 4) items.push(`+${upcoming.length - 4} more`);
+        return {
+          title: `WuWa Convene Planner — ${range}`,
+          description: `${items.join(", ")} · Avg: ${data.totalAvgCost.toLocaleString()} pulls`
+        };
+      }
+
+      const s = state.simple;
+      let totalChars = 0;
+      let totalLcs = 0;
+      for (const t of s.targets) {
+        totalChars += clamp(t.charCopies, 0, 7);
+        totalLcs += clamp(t.lcCopies, 0, 5);
+      }
+      const sRad = clamp(Math.floor(Number(s.pulls) || 0), 0, 50000);
+      const sFrg = clamp(Math.floor(Number(s.wpnPulls) || 0), 0, 50000);
+      const sAst = Math.floor(clamp(Number(s.jades) || 0, 0, 8000000) / 160);
+      const totalPulls = sRad + sFrg + sAst;
+      const pools = combinedFlexPmf(
+        totalChars,
+        totalLcs,
+        clamp(s.charPity, 0, 79),
+        !!s.charGuar,
+        clamp(s.lcPity, 0, 79),
+        sRad,
+        sFrg,
+        clamp(s.starlight, 0, 0.25)
+      );
+      const netPmf = pools.rawTotal;
+      const odds = formatOddsPct(cdfAt(pools.flexPmf, sAst) * 100);
+      return {
+        title: `WuWa Convene Calculator — ${odds} odds`,
+        description: `${totalPulls.toLocaleString()} tides · ${totalChars} res, ${totalLcs} wpn · Avg: ${Math.round(expectedValue(netPmf)).toLocaleString()} pulls`
+      };
+    }
+
+    function encodeCanvasForShare(canvas) {
+      const qualities = [0.84, 0.72, 0.60];
+      for (const q of qualities) {
+        const url = canvas.toDataURL("image/jpeg", q);
+        if (url.length <= 650000) return url;
+      }
+      // Fallback scale-down for unusually tall roadmaps
+      const scaled = document.createElement("canvas");
+      const factor = 0.7;
+      scaled.width = Math.max(1, Math.round(canvas.width * factor));
+      scaled.height = Math.max(1, Math.round(canvas.height * factor));
+      const sctx = scaled.getContext("2d");
+      sctx.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+      return scaled.toDataURL("image/jpeg", 0.72);
+    }
+
+    async function copyTextToClipboard(text) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {
+        // Fallback below
+      }
+      return false;
+    }
+
+    function updateSharedBanner() {
+      const el = document.getElementById("sharedBanner");
+      if (el) el.classList.toggle("open", isViewingShared);
+    }
+
+    function clearShareUrlParam() {
+      try {
+        const url = new URL(location.href);
+        if (url.searchParams.has("share")) {
+          url.searchParams.delete("share");
+          history.replaceState(null, "", url.pathname + url.search + url.hash);
+        }
+      } catch (e) {
+        // Ignore history errors
+      }
+    }
+
+    async function handleSharePlan() {
+      if (state.tab === "roadmap" && !parsePhaseKey(state.currentPhase)) {
+        showCopyStatus("Select Current Phase first");
+        return;
+      }
+
+      const btn = document.getElementById("sharePlanBtn");
+      const prevDisabled = btn ? btn.disabled : false;
+      if (btn) btn.disabled = true;
+      showCopyStatus("Creating share link...");
+
+      try {
+        const isRoadmap = state.tab === "roadmap";
+        const charNames = isRoadmap
+          ? state.phases.map(p => p.character)
+          : state.simple.targets.map(t => t.name);
+        const [imgMap, passIcon, forgingIcon] = await Promise.all([
+          loadCanvasImages(charNames),
+          loadCanvasImage("images/wuwa-tide.png"),
+          loadCanvasImage("images/wuwa-forging-tide.png")
+        ]);
+        const uiIcons = { pass: passIcon, forging: forgingIcon };
+
+        let canvas = isRoadmap ? buildRoadmapCanvas(imgMap, uiIcons) : buildSimpleCanvas(imgMap, uiIcons);
+        if (!canvas) {
+          showCopyStatus(isRoadmap && state.phases.length > 0 ? "No upcoming phases to share" : "Add a phase first");
+          return;
+        }
+
+        const filename = isRoadmap ? "wuwa-convene-roadmap.png" : "wuwa-convene-calculator.png";
+        let previewUrl = "";
+        let embedDataUrl = "";
+        try {
+          embedDataUrl = encodeCanvasForShare(canvas);
+          previewUrl = canvas.toDataURL("image/png");
+        } catch (taintErr) {
+          canvas = isRoadmap ? buildRoadmapCanvas(null, null) : buildSimpleCanvas(null, null);
+          embedDataUrl = encodeCanvasForShare(canvas);
+          previewUrl = canvas.toDataURL("image/png");
+        }
+
+        if (location.protocol === "file:") {
+          showCopyStatus("");
+          openSharePlanModal({
+            previewUrl,
+            linkUrl: "",
+            note: "Share links work on your deployed Vercel site. You can still download the image below.",
+            filename
+          });
+          return;
+        }
+
+        const summary = buildShareSummary(isRoadmap);
+        const resp = await fetch("/api/share", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ game: "wuwa", state, summary, imgDataUrl: embedDataUrl })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.url) {
+          throw new Error(data.error || `Share failed (HTTP ${resp.status}).`);
+        }
+
+        const copied = await copyTextToClipboard(data.url);
+        showCopyStatus(copied ? "Share link copied!" : "Share link ready!");
+        openSharePlanModal({
+          previewUrl,
+          linkUrl: data.url,
+          note: "Paste this link in Discord for an image embed preview. Clicking the link loads the plan temporarily without overwriting anyone's saved data. Links expire after 30 days.",
+          filename
+        });
+      } catch (err) {
+        showCopyStatus(err.message || "Could not create share link");
+      } finally {
+        if (btn) btn.disabled = prevDisabled;
+      }
+    }
+
+    async function checkInitialShareParam() {
+      let shareId = "";
+      try {
+        shareId = (new URLSearchParams(location.search).get("share") || "").trim().toLowerCase();
+      } catch (e) {
+        return;
+      }
+      if (!shareId || location.protocol === "file:") return;
+
+      showCopyStatus("Loading shared plan...");
+      try {
+        const resp = await fetch(`/api/share?id=${encodeURIComponent(shareId)}&json=1`);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.state) {
+          throw new Error(data.error || "Could not load shared plan.");
+        }
+        isViewingShared = true;
+        state = mergeLoadedState(data.state);
+        sortPhases();
+        updateSharedBanner();
+        render();
+        showCopyStatus("Viewing shared plan");
+      } catch (err) {
+        showCopyStatus(err.message || "Share link not found");
+      }
+    }
+
+    function renderSimple() {
+      const s = state.simple;
+      setInputIfUnfocused("sPulls", s.pulls);
+      setInputIfUnfocused("sWpnPulls", s.wpnPulls || 0);
+      setInputIfUnfocused("sJades", s.jades);
+      setInputIfUnfocused("sCharPity", s.charPity);
+      document.getElementById("sCharGuar").checked = !!s.charGuar;
+      setInputIfUnfocused("sLcPity", s.lcPity);
+      document.getElementById("sStarlight").value = String(s.starlight);
+
+      const listEl = document.getElementById("simpleTargetsList");
+      const allProjected = getAllProjectedChars();
+      listEl.innerHTML = s.targets.map((t, idx) => `
+        <div class="simple-target-row">
+          <div class="st-name-wrap">
+            <input class="control st-name-input" data-st-name="${t.id}" value="${escapeAttr(t.name)}" placeholder="Character ${idx + 1}" />
+            <button type="button" class="st-drop-btn" data-st-drop="${t.id}" aria-label="Choose projected character" aria-expanded="false" title="Choose projected character">&#9662;</button>
+            <div class="st-drop-menu" role="listbox" aria-label="Projected characters">
+              ${allProjected.map(name => `
+                <button type="button" class="st-drop-opt ${t.name === name ? "active" : ""}" data-st-pick-id="${t.id}" data-st-pick="${escapeAttr(name)}">${renderCharFace(name, "char-face sm")}<span>${escapeHtml(name)}</span></button>
+              `).join("")}
+            </div>
+          </div>
+          <select class="control" style="height:32px;" data-st-char="${t.id}">
+            ${buildEidolonOptions(clamp(t.charCopies, 0, 7))}
+          </select>
+          <select class="control" style="height:32px;" data-st-lc="${t.id}">
+            ${buildSuperimposeOptions(clamp(t.lcCopies, 0, 5))}
+          </select>
+          <button type="button" class="btn danger-ghost sm" data-st-del="${t.id}" ${s.targets.length <= 1 ? "disabled style=\"opacity:0.35;cursor:not-allowed;\"" : ""} title="Remove character">&times;</button>
+        </div>
+      `).join("");
+
+      let totalChars = 0;
+      let totalLcs = 0;
+      for (const t of s.targets) {
+        totalChars += clamp(t.charCopies, 0, 7);
+        totalLcs += clamp(t.lcCopies, 0, 5);
+      }
+
+      document.getElementById("simpleTargetsSummary").textContent = `${totalChars} char, ${totalLcs} LC`;
+
+      const radiantPulls = clamp(Math.floor(Number(s.pulls) || 0), 0, 50000);
+      const forgingPulls = clamp(Math.floor(Number(s.wpnPulls) || 0), 0, 50000);
+      const astritePulls = Math.floor(clamp(Number(s.jades) || 0, 0, 8000000) / 160);
+      const refund = clamp(s.starlight, 0, 0.25);
+
+      const pools = combinedFlexPmf(
+        totalChars,
+        totalLcs,
+        clamp(s.charPity, 0, 79),
+        !!s.charGuar,
+        clamp(s.lcPity, 0, 79),
+        radiantPulls,
+        forgingPulls,
+        refund
+      );
+      const netPmf = pools.rawTotal;
+
+      const odds = cdfAt(pools.flexPmf, astritePulls) * 100;
+      document.getElementById("sOdds").textContent = formatOddsPct(odds);
+      document.getElementById("sOddsBar").style.width = `${Math.min(100, Math.max(0, odds)).toFixed(1)}%`;
+
+      const pcts = [
+        { label: "50%", p: 0.50 },
+        { label: "75%", p: 0.75 },
+        { label: "90%", p: 0.90 },
+        { label: "99%", p: 0.99 },
+        { label: "100% (Worst Case)", p: 1.0 }
+      ];
+      document.getElementById("sPctBody").innerHTML = pcts.map(row => `
+        <tr>
+          <td>${row.label}</td>
+          <td>${percentilePulls(netPmf, row.p)} pulls</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("sAvgPasses").textContent = `${Math.round(expectedValue(netPmf))} pulls`;
+    }
+
+    // ---------- Top-Up Modal ----------
+    function openTopup(phaseId) {
+      const ph = state.phases.find(p => p.id === phaseId);
+      if (!ph) return;
+      activeTopupPhaseId = phaseId;
+      if (!ph.topups || typeof ph.topups !== "object") ph.topups = {};
+      document.getElementById("tuTitle").textContent = `Top-Up · ${ph.version} P${ph.half}`;
+      renderTopupModal();
+      const modal = document.getElementById("topupModal");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function renderTopupModal() {
+      const ph = state.phases.find(p => p.id === activeTopupPhaseId);
+      if (!ph) return;
+
+      const hintEl = document.getElementById("tuOddsHint");
+      if (hintEl) {
+        const patch = getPatchIncome();
+        const data = computeRoadmapData(patch);
+        const row = data ? data.rows.find(r => r.ph.id === ph.id) : null;
+        if (row && !row.isPast && !row.isSkipped) {
+          let targetNote = "";
+          if (row.need90 === 0) {
+            targetNote = `<strong>&ge;90% odds</strong>`;
+          } else {
+            const parts = [];
+            if (row.need75 > 0) parts.push(`<strong>+${row.need75}</strong> for 75%`);
+            if (row.need90 > 0) parts.push(`<strong>+${row.need90}</strong> for 90%`);
+            targetNote = parts.length ? parts.join(" &middot; ") : "Add pulls for 75% / 90%";
+          }
+          hintEl.style.display = "";
+          hintEl.innerHTML = `<span>Odds: <strong>${row.cumOddsText}</strong></span><span>${targetNote}</span>`;
+        } else {
+          hintEl.style.display = "none";
+        }
+      }
+
+      const rowsEl = document.getElementById("tuRows");
+      rowsEl.innerHTML = TOPUP_TIERS.map(tier => {
+        const bonusSelected = Number(ph.topups[tier.bonusId]) > 0;
+        const stdQty = Math.max(0, Math.floor(Number(ph.topups[tier.stdId]) || 0));
+        const usedBy = !bonusSelected ? findBonusPackUsage(tier.bonusId, ph) : null;
+        const bonusPulls = (tier.bonusShards / 160).toFixed(1).replace(/\.0$/, "");
+        const stdPulls = (tier.stdShards / 160).toFixed(1).replace(/\.0$/, "");
+        const bonusLabel = bonusSelected
+          ? `&#10003; ${bonusPulls} pulls`
+          : (usedBy ? `Used · ${usedBy.version} P${usedBy.half}` : `+${bonusPulls} pulls`);
+
+        return `
+          <div class="tu-tier-row num">
+            <div>
+              <div class="tu-price">$${tier.usd.toFixed(2)}</div>
+              <div class="tu-sub">${tier.stdShards.toLocaleString()} shards (${stdPulls} pulls)</div>
+            </div>
+            <button type="button" class="tu-bonus-btn ${bonusSelected ? "active" : ""}" data-tu-bonus="${tier.bonusId}" ${usedBy ? `disabled title="2x bonus already used in ${usedBy.version} P${usedBy.half} (resets upon the anniversary phase)"` : `title="${tier.bonusShards.toLocaleString()} shards with 2x bonus"`}>
+              ${bonusLabel}
+            </button>
+            <div class="stepper">
+              <button type="button" data-tu-dec="${tier.stdId}" aria-label="Remove standard $${tier.usd.toFixed(2)} pack">-</button>
+              <span style="min-width:22px;text-align:center;">${stdQty}</span>
+              <button type="button" data-tu-inc="${tier.stdId}" aria-label="Add standard $${tier.usd.toFixed(2)} pack">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const totals = getTopupTotals(ph.topups);
+      document.getElementById("tuTotalPulls").textContent = `+${totals.pulls} pulls`;
+      document.getElementById("tuTotalUsd").textContent = `$${totals.usd.toFixed(2)}`;
+    }
+
+    function closeTopupModal() {
+      activeTopupPhaseId = null;
+      const modal = document.getElementById("topupModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    // ---------- Add Phase Modal ----------
+    function selectAddPhaseSlot(version, half) {
+      addPhaseState.version = version;
+      addPhaseState.half = half;
+      const projected = getProjectedChars(version, half);
+      if (projected.length > 0) {
+        addPhaseState.characterMode = "projected";
+        addPhaseState.character = projected[0];
+      } else {
+        addPhaseState.characterMode = "custom";
+        addPhaseState.character = "";
+      }
+    }
+
+    function openAddPhaseModal() {
+      const curPhase = parsePhaseKey(state.currentPhase);
+      if (!curPhase) {
+        document.getElementById("currentPhase").focus();
+        return;
+      }
+      selectAddPhaseSlot(curPhase.version, curPhase.half);
+      renderAddPhaseModal();
+      const modal = document.getElementById("addPhaseModal");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeAddPhaseModal() {
+      const modal = document.getElementById("addPhaseModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    function renderAddPhaseModal() {
+      const curPhase = parsePhaseKey(state.currentPhase);
+      const currentIdx = curPhase ? getPhaseOrder(curPhase.version, curPhase.half) : 0;
+
+      const verGrid = document.getElementById("apVerGrid");
+      verGrid.innerHTML = VERSIONS.map(v => {
+        const isPastVer = getPhaseOrder(v, 2) < currentIdx;
+        return `<button type="button" class="ap-choice ${addPhaseState.version === v ? "active" : ""}" data-ap-ver="${v}" ${isPastVer ? "disabled" : ""}>${v}</button>`;
+      }).join("");
+
+      const halfGrid = document.getElementById("apHalfGrid");
+      halfGrid.innerHTML = [1, 2].map(h => {
+        const isPastHalf = getPhaseOrder(addPhaseState.version, h) < currentIdx;
+        return `<button type="button" class="ap-choice ${addPhaseState.half === h ? "active" : ""}" data-ap-half="${h}" ${isPastHalf ? "disabled" : ""}>Phase ${h}</button>`;
+      }).join("");
+
+      const projected = getProjectedChars(addPhaseState.version, addPhaseState.half);
+      const charGrid = document.getElementById("apCharGrid");
+      const charHint = document.getElementById("apCharHint");
+      const customWrap = document.getElementById("apCustomWrap");
+      const customInput = document.getElementById("newPhaseChar");
+
+      if (projected.length > 0) {
+        charHint.textContent = "Projected character or custom";
+        charGrid.innerHTML = [
+          ...projected.map(name => `
+            <button type="button" class="ap-choice ${addPhaseState.characterMode === "projected" && addPhaseState.character === name ? "active" : ""}" data-ap-char="${escapeAttr(name)}">${renderCharFace(name)}<span>${escapeHtml(name)}</span></button>
+          `),
+          `<button type="button" class="ap-choice ${addPhaseState.characterMode === "custom" ? "active" : ""}" data-ap-char="__custom__">Custom</button>`
+        ].join("");
+      } else {
+        charHint.textContent = "No projected character for this phase";
+        charGrid.innerHTML = `<button type="button" class="ap-choice active" data-ap-char="__custom__">Custom</button>`;
+        addPhaseState.characterMode = "custom";
+      }
+
+      const showCustom = addPhaseState.characterMode === "custom";
+      customWrap.style.display = showCustom ? "" : "none";
+      if (showCustom && document.activeElement !== customInput) {
+        customInput.value = addPhaseState.character || "";
+      }
+    }
+
+    function confirmAddPhase() {
+      const projected = getProjectedChars(addPhaseState.version, addPhaseState.half);
+      const isCustom = addPhaseState.characterMode === "custom" || projected.length === 0;
+      const charName = isCustom
+        ? (document.getElementById("newPhaseChar").value || "").trim()
+        : addPhaseState.character;
+
+      state.phases.push({
+        id: uid("ph"),
+        version: addPhaseState.version,
+        half: addPhaseState.half,
+        characterMode: isCustom ? "custom" : "projected",
+        character: charName,
+        charCopies: 1,
+        lcCopies: 1,
+        topups: {}
+      });
+
+      sortPhases();
+      closeAddPhaseModal();
+      render();
+    }
+
+    function renderLeaksTable() {
+      const tbody = document.getElementById("leaksTableBody");
+      if (!tbody) return;
+      const renderNames = list => list.map(name =>
+        `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:8px;white-space:nowrap;">${renderCharFace(name, "char-face sm")}<span>${escapeHtml(name)}</span></span>`
+      ).join("");
+      tbody.innerHTML = VERSIONS.map(v => {
+        const p1 = getProjectedChars(v, 1);
+        const p2 = getProjectedChars(v, 2);
+        return `
+          <tr>
+            <td class="num"><strong>${v}</strong></td>
+            <td>${p1.length ? renderNames(p1) : '<span style="color:var(--dim);">TBA</span>'}</td>
+            <td>${p2.length ? renderNames(p2) : '<span style="color:var(--dim);">TBA</span>'}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function initSelects() {
+      const curPhaseEl = document.getElementById("currentPhase");
+      if (curPhaseEl) {
+        curPhaseEl.innerHTML = [
+          `<option value="" disabled selected>Select phase...</option>`,
+          ...VERSIONS.flatMap(v => [
+            `<option value="${v}-1">${v} P1</option>`,
+            `<option value="${v}-2">${v} P2</option>`
+          ])
+        ].join("");
+      }
+
+      const moc = document.getElementById("mocSelect");
+      const pf = document.getElementById("pfSelect");
+      const as = document.getElementById("asSelect");
+
+      const toaOpts = Array.from({ length: 11 }, (_, i) =>
+        `<option value="${i}">${i * 3}/30 ★ (${i * 80} Astrite)</option>`
+      ).join("");
+      const wwOpts = Array.from({ length: 11 }, (_, i) =>
+        `<option value="${i}">${i}/10 tier (${i * 80} Astrite)</option>`
+      ).join("");
+      const emOpts = Array.from({ length: 5 }, (_, i) =>
+        `<option value="${i}">${i}/4 stages (${i * 100} Astrite)</option>`
+      ).join("");
+      moc.innerHTML = toaOpts;
+      pf.innerHTML = wwOpts;
+      as.innerHTML = emOpts;
+    }
+
+    function closeAllInfoTips(exceptEl = null) {
+      document.querySelectorAll(".info-tip.open").forEach(tip => {
+        if (tip === exceptEl) return;
+        tip.classList.remove("open");
+        const btn = tip.querySelector(".info-tip-btn");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    function closeAllDropdowns(exceptEl = null) {
+      document.querySelectorAll(".st-name-wrap.open, .rm-name-wrap.open, .income-dd.open").forEach(wrap => {
+        if (wrap === exceptEl) return;
+        wrap.classList.remove("open");
+        wrap.querySelectorAll("[data-st-drop], [data-rm-drop], #incomeTierBtn").forEach(btn => {
+          btn.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
+
+    function positionRoadmapDropMenu(wrap) {
+      const menu = wrap.querySelector(".rm-drop-menu");
+      if (!menu) return;
+      const rect = wrap.getBoundingClientRect();
+      menu.style.width = `${rect.width}px`;
+      menu.style.left = `${rect.left}px`;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      if (spaceBelow < 180 && rect.top > 180) {
+        menu.style.top = "auto";
+        menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+      } else {
+        menu.style.bottom = "auto";
+        menu.style.top = `${rect.bottom + 4}px`;
+      }
+    }
+
+    function bindNumberField(id, getter, setter, min, max) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        if (el.value === "") {
+          setter(min);
+        } else {
+          setter(clamp(Math.floor(Number(el.value)), min, max));
+        }
+        render();
+      });
+      el.addEventListener("blur", () => {
+        const val = clamp(Math.floor(Number(el.value) || 0), min, max);
+        setter(val);
+        el.value = val;
+        render();
+      });
+    }
+
+    // ---------- Event Listeners ----------
+    document.getElementById("sharePlanBtn").addEventListener("click", handleSharePlan);
+    document.getElementById("exitSharedBtn").addEventListener("click", () => {
+      isViewingShared = false;
+      state = loadState();
+      sortPhases();
+      updateSharedBanner();
+      clearShareUrlParam();
+      render();
+      showCopyStatus("Returned to your plan");
+    });
+    document.getElementById("keepSharedBtn").addEventListener("click", () => {
+      isViewingShared = false;
+      saveState();
+      updateSharedBanner();
+      clearShareUrlParam();
+      showCopyStatus("Saved as your plan!");
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.tab = btn.dataset.tab;
+        closeAllDropdowns();
+        render();
+      });
+    });
+
+    bindNumberField("startPulls", () => state.startPulls, v => { state.startPulls = v; }, 0, 50000);
+    bindNumberField("startWpnPulls", () => state.startWpnPulls || 0, v => { state.startWpnPulls = v; }, 0, 50000);
+    bindNumberField("startJades", () => state.startJades, v => { state.startJades = v; }, 0, 8000000);
+    bindNumberField("initCharPity", () => state.initCharPity, v => { state.initCharPity = v; }, 0, 79);
+    bindNumberField("initLcPity", () => state.initLcPity, v => { state.initLcPity = v; }, 0, 79);
+    bindNumberField("customIncomeVal", () => state.customIncomeVal, v => { state.customIncomeVal = v; }, 0, 5000);
+
+    document.getElementById("initCharGuar").addEventListener("change", e => {
+      state.initCharGuar = e.target.checked;
+      render();
+    });
+
+    document.getElementById("currentPhase").addEventListener("change", e => {
+      const parsed = parsePhaseKey(e.target.value);
+      state.currentPhase = parsed ? parsed.key : "";
+      render();
+    });
+
+    document.getElementById("incomeTierBtn").addEventListener("click", e => {
+      e.stopPropagation();
+      const wrap = document.getElementById("incomeTierDd");
+      const btn = document.getElementById("incomeTierBtn");
+      const willOpen = !wrap.classList.contains("open");
+      closeAllDropdowns(wrap);
+      wrap.classList.toggle("open", willOpen);
+      btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    document.getElementById("incomeTierMenu").addEventListener("click", e => {
+      const opt = e.target.closest("[data-income-opt]");
+      if (!opt) return;
+      state.incomeTier = opt.dataset.incomeOpt;
+      closeAllDropdowns();
+      render();
+    });
+
+    document.getElementById("endgameSlider").addEventListener("input", e => {
+      state.endgameMode = "slider";
+      state.endgamePct = clamp(e.target.value, 0, 100);
+      render();
+    });
+
+    document.getElementById("egModeSlider").addEventListener("click", () => {
+      state.endgameMode = "slider";
+      document.getElementById("endgamePopover").style.display = "none";
+      render();
+    });
+
+    document.getElementById("egModeCustom").addEventListener("click", e => {
+      e.stopPropagation();
+      state.endgameMode = "custom";
+      const pop = document.getElementById("endgamePopover");
+      pop.style.display = pop.style.display === "block" ? "none" : "block";
+      render();
+    });
+
+    document.getElementById("closeEndgamePop").addEventListener("click", () => {
+      document.getElementById("endgamePopover").style.display = "none";
+    });
+
+    document.getElementById("mocSelect").addEventListener("change", e => {
+      state.egMoc = clamp(e.target.value, 0, 10);
+      render();
+    });
+    document.getElementById("pfSelect").addEventListener("change", e => {
+      state.egPf = clamp(e.target.value, 0, 10);
+      render();
+    });
+    document.getElementById("asSelect").addEventListener("change", e => {
+      state.egAs = clamp(e.target.value, 0, 4);
+      render();
+    });
+
+    // Roadmap Table Delegated Events
+    const roadmapBody = document.getElementById("roadmapBody");
+
+    roadmapBody.addEventListener("change", e => {
+      const target = e.target;
+
+      const verId = target.dataset.phaseVer;
+      if (verId) {
+        const ph = state.phases.find(p => p.id === verId);
+        if (ph) {
+          ph.version = target.value;
+          if (ph.characterMode !== "custom") {
+            const proj = getProjectedChars(ph.version, ph.half);
+            if (proj.length > 0) {
+              ph.characterMode = "projected";
+              ph.character = proj[0];
+            } else {
+              ph.characterMode = "custom";
+              ph.character = "";
+            }
+          }
+          sortPhases();
+          render();
+        }
+        return;
+      }
+
+      const halfId = target.dataset.phaseHalf;
+      if (halfId) {
+        const ph = state.phases.find(p => p.id === halfId);
+        if (ph) {
+          ph.half = Number(target.value) === 2 ? 2 : 1;
+          if (ph.characterMode !== "custom") {
+            const proj = getProjectedChars(ph.version, ph.half);
+            if (proj.length > 0) {
+              ph.characterMode = "projected";
+              ph.character = proj[0];
+            } else {
+              ph.characterMode = "custom";
+              ph.character = "";
+            }
+          }
+          sortPhases();
+          render();
+        }
+        return;
+      }
+
+      const charSelId = target.dataset.charSelect;
+      if (charSelId) {
+        const ph = state.phases.find(p => p.id === charSelId);
+        if (ph) {
+          if (target.value === "__custom__") {
+            ph.characterMode = "custom";
+            ph.character = "";
+          } else {
+            ph.characterMode = "projected";
+            ph.character = target.value;
+          }
+          render();
+          if (ph.characterMode === "custom") {
+            const inp = roadmapBody.querySelector(`input[data-char="${ph.id}"]`);
+            if (inp) inp.focus();
+          }
+        }
+        return;
+      }
+
+      const eidId = target.dataset.eidolon;
+      if (eidId) {
+        const ph = state.phases.find(p => p.id === eidId);
+        if (ph) {
+          ph.charCopies = clamp(target.value, 0, 7);
+          render();
+        }
+        return;
+      }
+
+      const supId = target.dataset.superimpose;
+      if (supId) {
+        const ph = state.phases.find(p => p.id === supId);
+        if (ph) {
+          ph.lcCopies = clamp(target.value, 0, 5);
+          render();
+        }
+      }
+    });
+
+    roadmapBody.addEventListener("input", e => {
+      const charId = e.target.dataset.char;
+      if (charId) {
+        const ph = state.phases.find(p => p.id === charId);
+        if (ph) {
+          ph.characterMode = "custom";
+          ph.character = e.target.value;
+          saveState();
+        }
+      }
+    });
+
+    roadmapBody.addEventListener("click", e => {
+      const dropBtn = e.target.closest("[data-rm-drop]");
+      if (dropBtn) {
+        e.stopPropagation();
+        const wrap = dropBtn.closest(".rm-name-wrap");
+        const willOpen = !wrap.classList.contains("open");
+        closeAllDropdowns(wrap);
+        wrap.classList.toggle("open", willOpen);
+        wrap.querySelectorAll("[data-rm-drop]").forEach(btn => {
+          btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        });
+        if (willOpen) positionRoadmapDropMenu(wrap);
+        return;
+      }
+
+      const pickBtn = e.target.closest("[data-rm-pick-id]");
+      if (pickBtn) {
+        e.stopPropagation();
+        const ph = state.phases.find(p => p.id === pickBtn.dataset.rmPickId);
+        if (ph) {
+          if (pickBtn.dataset.rmPick === "__custom__") {
+            ph.characterMode = "custom";
+            ph.character = "";
+          } else {
+            ph.characterMode = "projected";
+            ph.character = pickBtn.dataset.rmPick;
+          }
+          closeAllDropdowns();
+          render();
+          if (ph.characterMode === "custom") {
+            const inp = roadmapBody.querySelector(`input[data-char="${ph.id}"]`);
+            if (inp) inp.focus();
+          }
+        }
+        return;
+      }
+
+      const tuBtn = e.target.closest("[data-topup]");
+      if (tuBtn) {
+        openTopup(tuBtn.dataset.topup);
+        return;
+      }
+
+      const clearTuBtn = e.target.closest("[data-clear-topup]");
+      if (clearTuBtn) {
+        const ph = state.phases.find(p => p.id === clearTuBtn.dataset.clearTopup);
+        if (ph) {
+          ph.topups = {};
+          render();
+        }
+        return;
+      }
+
+      const skipBtn = e.target.closest("[data-skip]");
+      if (skipBtn) {
+        const ph = state.phases.find(p => p.id === skipBtn.dataset.skip);
+        if (ph) {
+          ph.skipped = !ph.skipped;
+          render();
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-del]");
+      if (delBtn) {
+        const idx = state.phases.findIndex(p => p.id === delBtn.dataset.del);
+        if (idx >= 0) {
+          const removed = JSON.parse(JSON.stringify(state.phases[idx]));
+          state.phases.splice(idx, 1);
+          render();
+          showUndoToast(removed);
+        }
+      }
+    });
+
+    // Undo Delete Toast
+    let undoDeleteTimer = null;
+    let lastDeletedPhase = null;
+
+    function showUndoToast(removedPhase) {
+      lastDeletedPhase = removedPhase;
+      const toast = document.getElementById("undoToast");
+      const msg = document.getElementById("undoToastMsg");
+      if (!toast || !msg) return;
+      const name = (removedPhase.character || "").trim();
+      msg.textContent = `Deleted ${removedPhase.version} P${removedPhase.half}${name ? ` (${name})` : ""}`;
+      toast.classList.add("open");
+      clearTimeout(undoDeleteTimer);
+      undoDeleteTimer = setTimeout(() => {
+        toast.classList.remove("open");
+        lastDeletedPhase = null;
+      }, 5000);
+    }
+
+    document.getElementById("undoDeleteBtn").addEventListener("click", () => {
+      if (!lastDeletedPhase) return;
+      state.phases.push(lastDeletedPhase);
+      lastDeletedPhase = null;
+      clearTimeout(undoDeleteTimer);
+      document.getElementById("undoToast").classList.remove("open");
+      sortPhases();
+      render();
+    });
+
+    // Top-Up Modal Events
+    document.getElementById("tuRows").addEventListener("click", e => {
+      const ph = state.phases.find(p => p.id === activeTopupPhaseId);
+      if (!ph) return;
+      if (!ph.topups || typeof ph.topups !== "object") ph.topups = {};
+
+      const bonusBtn = e.target.closest("[data-tu-bonus]");
+      if (bonusBtn && !bonusBtn.disabled) {
+        const bonusId = bonusBtn.dataset.tuBonus;
+        if (Number(ph.topups[bonusId]) > 0) {
+          delete ph.topups[bonusId];
+        } else if (!findBonusPackUsage(bonusId, ph)) {
+          ph.topups[bonusId] = 1;
+        }
+        render();
+        renderTopupModal();
+        return;
+      }
+
+      const incId = e.target.dataset.tuInc;
+      const decId = e.target.dataset.tuDec;
+      if (incId) {
+        ph.topups[incId] = (Number(ph.topups[incId]) || 0) + 1;
+        render();
+        renderTopupModal();
+      } else if (decId) {
+        const next = Math.max(0, (Number(ph.topups[decId]) || 0) - 1);
+        if (next === 0) delete ph.topups[decId];
+        else ph.topups[decId] = next;
+        render();
+        renderTopupModal();
+      }
+    });
+
+    document.getElementById("closeTopup").addEventListener("click", closeTopupModal);
+    document.getElementById("topupModal").addEventListener("click", e => {
+      if (e.target.id === "topupModal") closeTopupModal();
+    });
+
+    // Add Phase Modal Events
+    document.getElementById("openAddPhaseBtn").addEventListener("click", openAddPhaseModal);
+    document.getElementById("clearPastBtn").addEventListener("click", () => {
+      const curPhase = parsePhaseKey(state.currentPhase);
+      if (!curPhase) return;
+      const currentIdx = getPhaseOrder(curPhase.version, curPhase.half);
+      state.phases = state.phases.filter(p => getPhaseOrder(p.version, p.half) >= currentIdx);
+      render();
+    });
+    document.getElementById("closeAddPhaseBtn").addEventListener("click", closeAddPhaseModal);
+    document.getElementById("cancelAddPhase").addEventListener("click", closeAddPhaseModal);
+    document.getElementById("confirmAddPhase").addEventListener("click", confirmAddPhase);
+
+    document.getElementById("addPhaseModal").addEventListener("click", e => {
+      if (e.target.id === "addPhaseModal") closeAddPhaseModal();
+    });
+
+    document.getElementById("apVerGrid").addEventListener("click", e => {
+      const btn = e.target.closest("[data-ap-ver]");
+      if (!btn || btn.disabled) return;
+      const curPhase = parsePhaseKey(state.currentPhase);
+      const currentIdx = curPhase ? getPhaseOrder(curPhase.version, curPhase.half) : 0;
+      const ver = btn.dataset.apVer;
+      let nextHalf = addPhaseState.half;
+      if (getPhaseOrder(ver, nextHalf) < currentIdx) nextHalf = 2;
+      selectAddPhaseSlot(ver, nextHalf);
+      renderAddPhaseModal();
+    });
+
+    document.getElementById("apHalfGrid").addEventListener("click", e => {
+      const btn = e.target.closest("[data-ap-half]");
+      if (!btn || btn.disabled) return;
+      selectAddPhaseSlot(addPhaseState.version, Number(btn.dataset.apHalf));
+      renderAddPhaseModal();
+    });
+
+    document.getElementById("apCharGrid").addEventListener("click", e => {
+      const btn = e.target.closest("[data-ap-char]");
+      if (!btn) return;
+      const val = btn.dataset.apChar;
+      if (val === "__custom__") {
+        addPhaseState.characterMode = "custom";
+        addPhaseState.character = "";
+      } else {
+        addPhaseState.characterMode = "projected";
+        addPhaseState.character = val;
+      }
+      renderAddPhaseModal();
+      if (addPhaseState.characterMode === "custom") {
+        document.getElementById("newPhaseChar").focus();
+      }
+    });
+
+    document.getElementById("newPhaseChar").addEventListener("input", e => {
+      addPhaseState.characterMode = "custom";
+      addPhaseState.character = e.target.value;
+    });
+
+    document.getElementById("newPhaseChar").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirmAddPhase();
+      }
+    });
+
+    // ---------- Save / Load Plan ID Modal ----------
+    function getStoredSaveId() {
+      try {
+        return localStorage.getItem(SAVE_ID_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function setStoredSaveId(id) {
+      try {
+        if (id) localStorage.setItem(SAVE_ID_KEY, id);
+        else localStorage.removeItem(SAVE_ID_KEY);
+      } catch (e) {
+        // Ignore storage errors
+      }
+      updateSaveIdIndicator();
+    }
+
+    function hashStateStr(str) {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) + h) ^ str.charCodeAt(i);
+      }
+      return (h >>> 0).toString(36);
+    }
+
+    function getCurrentStateHash() {
+      try {
+        return hashStateStr(JSON.stringify(state));
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function getStoredSyncHash() {
+      try {
+        return localStorage.getItem(SYNC_HASH_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function markStateSynced(id) {
+      try {
+        localStorage.setItem(SYNC_HASH_KEY, getCurrentStateHash());
+      } catch (e) {
+        // Ignore storage errors
+      }
+      setStoredSaveId(id);
+    }
+
+    function updateSaveIdIndicator() {
+      const id = getStoredSaveId();
+      const dot = document.getElementById("saveIdDot");
+      const btn = document.getElementById("openSaveIdBtn");
+      const syncHash = getStoredSyncHash();
+      const isDirty = !!id && !!syncHash && getCurrentStateHash() !== syncHash;
+      if (dot) {
+        dot.classList.toggle("on", !!id);
+        dot.classList.toggle("dirty", isDirty);
+      }
+      if (btn) {
+        btn.title = id
+          ? (isDirty ? `Unsaved changes (last ID: ${id})` : `Synced with ID: ${id}`)
+          : "Save or load your full plan with an ID";
+      }
+    }
+
+    function setSaveIdStatus(msg, kind = "") {
+      const el = document.getElementById("saveIdStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "save-id-status" + (kind ? ` ${kind}` : "");
+    }
+
+    function setSaveIdBusy(busy, activeLabel = "") {
+      const saveBtn = document.getElementById("savePlanIdBtn");
+      const loadBtn = document.getElementById("loadPlanIdBtn");
+      const input = document.getElementById("planIdInput");
+      if (saveBtn) {
+        saveBtn.disabled = busy;
+        saveBtn.textContent = busy && activeLabel === "save" ? "Saving..." : "Save";
+      }
+      if (loadBtn) {
+        loadBtn.disabled = busy;
+        loadBtn.textContent = busy && activeLabel === "load" ? "Loading..." : "Load";
+      }
+      if (input) input.disabled = busy;
+    }
+
+    function openSaveIdModal() {
+      const input = document.getElementById("planIdInput");
+      const savedId = getStoredSaveId();
+      if (input) input.value = savedId;
+      setSaveIdStatus(
+        savedId ? `Last used ID: "${savedId}".` : "",
+        ""
+      );
+      const modal = document.getElementById("saveIdModal");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+      if (input) setTimeout(() => input.focus(), 0);
+    }
+
+    function closeSaveIdModal() {
+      const modal = document.getElementById("saveIdModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    function normalizePlanId(raw) {
+      return String(raw || "").trim().toLowerCase();
+    }
+
+    function formatSavedTime(ts) {
+      if (!ts) return "";
+      try {
+        return new Date(ts).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit"
+        });
+      } catch (e) {
+        return "";
+      }
+    }
+
+    async function handleSaveToId() {
+      if (location.protocol === "file:") {
+        setSaveIdStatus("Cloud save works on your Vercel site (not local file://).", "err");
+        return;
+      }
+      const input = document.getElementById("planIdInput");
+      const id = normalizePlanId(input.value);
+      if (!PLAN_ID_REGEX.test(id)) {
+        setSaveIdStatus("Use 2–40 chars: letters, numbers, dashes, or underscores.", "err");
+        input.focus();
+        return;
+      }
+      input.value = id;
+      setSaveIdBusy(true, "save");
+      setSaveIdStatus("");
+      try {
+        const resp = await fetch("/api/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ game: "wuwa", id, state })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.error || `Save failed (HTTP ${resp.status}).`);
+        }
+        markStateSynced(id);
+        const when = formatSavedTime(data.updatedAt);
+        setSaveIdStatus(`Saved to "${id}"${when ? ` (${when})` : ""}.`, "ok");
+        showCopyStatus(`Saved "${id}"`);
+      } catch (err) {
+        setSaveIdStatus(err.message || "Could not save right now.", "err");
+      } finally {
+        setSaveIdBusy(false);
+      }
+    }
+
+    async function handleLoadFromId() {
+      if (location.protocol === "file:") {
+        setSaveIdStatus("Cloud load works on your Vercel site (not local file://).", "err");
+        return;
+      }
+      const input = document.getElementById("planIdInput");
+      const id = normalizePlanId(input.value);
+      if (!PLAN_ID_REGEX.test(id)) {
+        setSaveIdStatus("Use 2–40 chars: letters, numbers, dashes, or underscores.", "err");
+        input.focus();
+        return;
+      }
+      input.value = id;
+      setSaveIdBusy(true, "load");
+      setSaveIdStatus("");
+      try {
+        const resp = await fetch(`/api/save?game=wuwa&id=${encodeURIComponent(id)}`);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.error || `Load failed (HTTP ${resp.status}).`);
+        }
+        state = mergeLoadedState(data.state);
+        sortPhases();
+        render();
+        markStateSynced(id);
+        const when = formatSavedTime(data.updatedAt);
+        setSaveIdStatus(`Loaded "${id}"${when ? ` (saved ${when})` : ""}.`, "ok");
+        showCopyStatus(`Loaded "${id}"`);
+      } catch (err) {
+        setSaveIdStatus(err.message || "Could not load right now.", "err");
+      } finally {
+        setSaveIdBusy(false);
+      }
+    }
+
+    // Save / Load ID Modal Events
+    document.getElementById("openSaveIdBtn").addEventListener("click", openSaveIdModal);
+    document.getElementById("closeSaveIdBtn").addEventListener("click", closeSaveIdModal);
+    document.getElementById("savePlanIdBtn").addEventListener("click", handleSaveToId);
+    document.getElementById("loadPlanIdBtn").addEventListener("click", handleLoadFromId);
+    document.getElementById("saveIdModal").addEventListener("click", e => {
+      if (e.target.id === "saveIdModal") closeSaveIdModal();
+    });
+
+    // Share Plan Modal Events
+    document.getElementById("closeShareImgBtn").addEventListener("click", closeSharePlanModal);
+    document.getElementById("doneShareImgBtn").addEventListener("click", closeSharePlanModal);
+    document.getElementById("sharePlanModal").addEventListener("click", e => {
+      if (e.target.id === "sharePlanModal") closeSharePlanModal();
+    });
+    document.getElementById("copyShareLinkBtn").addEventListener("click", async () => {
+      if (!shareLinkUrl) return;
+      const input = document.getElementById("shareLinkInput");
+      const copied = await copyTextToClipboard(shareLinkUrl);
+      if (!copied && input) {
+        input.select();
+        input.setSelectionRange(0, shareLinkUrl.length);
+      }
+      showCopyStatus(copied ? "Link copied!" : "Press Ctrl+C to copy");
+    });
+    document.getElementById("downloadShareImgBtn").addEventListener("click", () => {
+      if (!shareImgDataUrl) return;
+      const a = document.createElement("a");
+      a.href = shareImgDataUrl;
+      a.download = shareImgFilename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showCopyStatus("Saved PNG!");
+    });
+
+    // Simple Calculator Events
+    bindNumberField("sPulls", () => state.simple.pulls, v => { state.simple.pulls = v; }, 0, 50000);
+    bindNumberField("sWpnPulls", () => state.simple.wpnPulls || 0, v => { state.simple.wpnPulls = v; }, 0, 50000);
+    bindNumberField("sJades", () => state.simple.jades, v => { state.simple.jades = v; }, 0, 8000000);
+    bindNumberField("sCharPity", () => state.simple.charPity, v => { state.simple.charPity = v; }, 0, 79);
+    bindNumberField("sLcPity", () => state.simple.lcPity, v => { state.simple.lcPity = v; }, 0, 79);
+
+    document.getElementById("sCharGuar").addEventListener("change", e => {
+      state.simple.charGuar = e.target.checked;
+      render();
+    });
+    document.getElementById("sStarlight").addEventListener("change", e => {
+      state.simple.starlight = clamp(Number(e.target.value), 0, 0.25);
+      render();
+    });
+
+    document.getElementById("addSimpleCharBtn").addEventListener("click", () => {
+      const nextNum = state.simple.targets.length + 1;
+      state.simple.targets.push({
+        id: uid("t"),
+        name: `Character ${nextNum}`,
+        charCopies: 1,
+        lcCopies: 0
+      });
+      render();
+    });
+
+    const simpleTargetsList = document.getElementById("simpleTargetsList");
+
+    simpleTargetsList.addEventListener("input", e => {
+      const id = e.target.dataset.stName;
+      if (!id) return;
+      const t = state.simple.targets.find(x => x.id === id);
+      if (t) {
+        t.name = e.target.value;
+        saveState();
+      }
+    });
+
+    simpleTargetsList.addEventListener("change", e => {
+      const charId = e.target.dataset.stChar;
+      if (charId) {
+        const t = state.simple.targets.find(x => x.id === charId);
+        if (t) {
+          t.charCopies = clamp(e.target.value, 0, 7);
+          render();
+        }
+        return;
+      }
+
+      const lcId = e.target.dataset.stLc;
+      if (lcId) {
+        const t = state.simple.targets.find(x => x.id === lcId);
+        if (t) {
+          t.lcCopies = clamp(e.target.value, 0, 5);
+          render();
+        }
+      }
+    });
+
+    simpleTargetsList.addEventListener("click", e => {
+      const dropBtn = e.target.closest("[data-st-drop]");
+      if (dropBtn) {
+        e.stopPropagation();
+        const wrap = dropBtn.closest(".st-name-wrap");
+        const willOpen = !wrap.classList.contains("open");
+        closeAllDropdowns(wrap);
+        wrap.classList.toggle("open", willOpen);
+        dropBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        return;
+      }
+
+      const pickBtn = e.target.closest("[data-st-pick-id]");
+      if (pickBtn) {
+        e.stopPropagation();
+        const t = state.simple.targets.find(x => x.id === pickBtn.dataset.stPickId);
+        if (t) {
+          t.name = pickBtn.dataset.stPick;
+          closeAllDropdowns();
+          render();
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-st-del]");
+      if (delBtn && state.simple.targets.length > 1) {
+        state.simple.targets = state.simple.targets.filter(x => x.id !== delBtn.dataset.stDel);
+        render();
+      }
+    });
+
+    // Info Tooltips (? buttons) with viewport-safe positioning
+    function positionInfoTipCard(tip) {
+      const btn = tip.querySelector(".info-tip-btn");
+      const card = tip.querySelector(".info-tip-card");
+      if (!btn || !card) return;
+
+      // On mobile, CSS handles centered modal layout cleanly
+      if (window.innerWidth <= 640) {
+        card.style.left = "";
+        card.style.right = "";
+        card.style.top = "";
+        card.style.bottom = "";
+        card.style.maxHeight = "";
+        return;
+      }
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 12;
+      const gap = 8;
+      const br = btn.getBoundingClientRect();
+
+      // Measure card width/height with unconstrained vertical bounds first
+      card.style.left = "0px";
+      card.style.top = "0px";
+      card.style.right = "auto";
+      card.style.bottom = "auto";
+      card.style.maxHeight = `${Math.max(180, vh - margin * 2)}px`;
+      const cr = card.getBoundingClientRect();
+      const cardW = cr.width;
+      const cardH = cr.height;
+
+      const spaceBelow = vh - br.bottom - margin - gap;
+      const spaceAbove = br.top - margin - gap;
+      const openBelow = spaceBelow >= cardH || spaceBelow >= spaceAbove;
+
+      const availH = Math.max(140, openBelow ? spaceBelow : spaceAbove);
+      card.style.maxHeight = `${Math.min(vh - margin * 2, availH)}px`;
+      const finalH = card.getBoundingClientRect().height;
+
+      let top = openBelow ? (br.bottom + gap) : (br.top - gap - finalH);
+      top = Math.max(margin, Math.min(vh - margin - finalH, top));
+
+      // Align with left edge for leaks button, right edge for top-right ? button, then clamp inside viewport
+      const preferRight = !card.classList.contains("leaks-card");
+      let left = preferRight ? (br.right - cardW) : br.left;
+      left = Math.max(margin, Math.min(vw - margin - cardW, left));
+
+      card.style.top = `${Math.round(top)}px`;
+      card.style.left = `${Math.round(left)}px`;
+    }
+
+    document.querySelectorAll(".info-tip").forEach(tip => {
+      const btn = tip.querySelector(".info-tip-btn");
+      const closeBtn = tip.querySelector(".info-tip-close");
+      if (btn) {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const willOpen = !tip.classList.contains("open");
+          closeAllInfoTips(tip);
+          tip.classList.toggle("open", willOpen);
+          btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+          if (willOpen) positionInfoTipCard(tip);
+        });
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener("click", e => {
+          e.stopPropagation();
+          tip.classList.remove("open");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        });
+      }
+      // On mobile, tapping the dimmed backdrop closes the card
+      tip.addEventListener("click", e => {
+        if (e.target === tip && tip.classList.contains("open")) {
+          tip.classList.remove("open");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        }
+      });
+    });
+
+    // Game Switcher
+    const gameSwitcherEl = document.getElementById("gameSwitcher");
+    const gameSwitcherBtnEl = document.getElementById("gameSwitcherBtn");
+    if (gameSwitcherEl && gameSwitcherBtnEl) {
+      gameSwitcherBtnEl.addEventListener("click", e => {
+        e.stopPropagation();
+        const willOpen = !gameSwitcherEl.classList.contains("open");
+        closeAllInfoTips();
+        closeAllDropdowns();
+        gameSwitcherEl.classList.toggle("open", willOpen);
+        gameSwitcherBtnEl.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      });
+    }
+
+    // Global Outside Click, Resize/Scroll, and Escape Handlers
+    document.addEventListener("click", e => {
+      if (gameSwitcherEl && !e.target.closest(".game-switcher")) {
+        gameSwitcherEl.classList.remove("open");
+        if (gameSwitcherBtnEl) gameSwitcherBtnEl.setAttribute("aria-expanded", "false");
+      }
+      const egPop = document.getElementById("endgamePopover");
+      if (egPop && egPop.style.display === "block" && !egPop.contains(e.target) && e.target.id !== "egModeCustom") {
+        egPop.style.display = "none";
+      }
+      if (!e.target.closest(".info-tip")) {
+        closeAllInfoTips();
+      }
+      if (!e.target.closest(".st-name-wrap") && !e.target.closest(".rm-name-wrap") && !e.target.closest(".income-dd")) {
+        closeAllDropdowns();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      closeAllDropdowns();
+      document.querySelectorAll(".info-tip.open").forEach(positionInfoTipCard);
+    });
+    document.querySelector(".table-scroll").addEventListener("scroll", () => closeAllDropdowns());
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        if (gameSwitcherEl) {
+          gameSwitcherEl.classList.remove("open");
+          if (gameSwitcherBtnEl) gameSwitcherBtnEl.setAttribute("aria-expanded", "false");
+        }
+        closeAllInfoTips();
+        closeAllDropdowns();
+        document.getElementById("endgamePopover").style.display = "none";
+        closeTopupModal();
+        closeAddPhaseModal();
+        closeSaveIdModal();
+        closeSharePlanModal();
+      }
+    });
+
+    // ---------- Init ----------
+    initSelects();
+    renderLeaksTable();
+    updateSaveIdIndicator();
+    sortPhases();
+    render();
+    checkInitialShareParam();
+  </script>
+</body>
+</html>

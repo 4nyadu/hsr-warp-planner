@@ -4,6 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HSR Warp Planner</title>
+  <link rel="icon" type="image/png" href="images/icon-pass.png" />
+  <link rel="apple-touch-icon" href="images/icon-pass.png" />
   <style>
     :root {
       --bg: #09090b;
@@ -65,6 +67,102 @@
       font-weight: 600;
       letter-spacing: -0.01em;
       margin: 0;
+    }
+
+    .game-switcher {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .game-switcher-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      padding: 4px 10px 4px 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .game-switcher-btn:hover,
+    .game-switcher.open .game-switcher-btn {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+
+    .game-switcher-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      object-fit: contain;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .game-switcher-caret {
+      font-size: 10px;
+      color: var(--muted);
+      margin-left: 1px;
+    }
+
+    .game-switcher-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 70;
+      min-width: 215px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 4px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+    }
+
+    .game-switcher.open .game-switcher-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .game-switcher-opt {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color 0.12s ease;
+    }
+
+    .game-switcher-opt:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .game-switcher-opt.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    .game-switcher-sub {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 400;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .game-switcher-opt.active .game-switcher-sub {
+      color: rgba(9, 9, 11, 0.65);
     }
 
     .tabs {
@@ -961,19 +1059,20 @@
 
     .info-tip-card {
       display: none;
-      position: absolute;
-      top: calc(100% + 8px);
-      right: 0;
-      z-index: 55;
+      position: fixed;
+      z-index: 95;
       width: 340px;
-      max-width: calc(100vw - 32px);
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
       background: var(--surface-2);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
       padding: 12px 14px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
       font-size: 12px;
       color: var(--muted);
+      -webkit-overflow-scrolling: touch;
     }
 
     .info-tip.open .info-tip-card {
@@ -1021,14 +1120,108 @@
     }
 
     .info-tip-card.leaks-card {
-      top: auto;
-      bottom: calc(100% + 8px);
-      left: 0;
-      right: auto;
       width: 470px;
-      max-width: calc(100vw - 32px);
-      max-height: 380px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
       overflow-y: auto;
+    }
+
+    .table-scroll {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        padding: 14px 12px 48px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .topbar-left {
+        flex-wrap: wrap;
+        gap: 10px;
+        width: 100%;
+      }
+
+      .topbar-right {
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .controls-row,
+      .controls-row.income-row,
+      .controls-row.income-row.has-custom {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .info-tip.open::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        z-index: 90;
+      }
+
+      .info-tip-card,
+      .info-tip-card.leaks-card {
+        position: fixed !important;
+        left: 12px !important;
+        right: 12px !important;
+        top: 50% !important;
+        bottom: auto !important;
+        transform: translateY(-50%);
+        width: auto !important;
+        max-width: none !important;
+        max-height: 82vh !important;
+        z-index: 95;
+      }
+
+      .popover,
+      .popover.right {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: auto;
+        max-height: 82vh;
+        overflow-y: auto;
+        z-index: 95;
+      }
+
+      .tu-grid-head,
+      .tu-tier-row {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 6px;
+      }
+
+      .tu-bonus-btn {
+        min-width: 94px;
+        padding: 0 7px;
+        font-size: 10.5px;
+      }
+
+      .simple-targets-head,
+      .simple-target-row {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.8fr) minmax(0, 0.8fr) 26px;
+        gap: 6px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .controls-row,
+      .controls-row.income-row,
+      .controls-row.income-row.has-custom {
+        grid-template-columns: 1fr !important;
+      }
+
+      #simpleView .field[style*="grid-column"] {
+        grid-column: auto !important;
+      }
     }
 
     .leaks-table {
@@ -1076,6 +1269,304 @@
       display: inline-block;
     }
 
+    .save-id-dot.dirty {
+      background: #fbbf24;
+    }
+
+    .label-with-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ui-icon {
+      width: 15px;
+      height: 15px;
+      object-fit: contain;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .ui-icon.dd {
+      width: 16px;
+      height: 16px;
+    }
+
+    .income-dd {
+      position: relative;
+      width: 100%;
+    }
+
+    .income-dd-trigger {
+      height: 36px;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 26px 0 9px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .income-dd-trigger:hover,
+    .income-dd.open .income-dd-trigger {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .income-dd-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .income-dd-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .income-dd-caret {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .income-dd-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+    }
+
+    .income-dd.open .income-dd-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .income-dd-opt {
+      width: 100%;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .income-dd-opt:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .income-dd-opt.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    tr.row-skipped td {
+      opacity: 0.5;
+    }
+
+    tr.row-skipped:hover td {
+      opacity: 0.72;
+    }
+
+    tr.row-skipped .rm-char-trigger-label,
+    tr.row-skipped .rm-name-input {
+      text-decoration: line-through;
+    }
+
+    .skip-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px dashed var(--border-strong);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .row-action-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .row-action-btn.is-skipped {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.35);
+      background: rgba(251, 191, 36, 0.08);
+    }
+
+    /* Redesigned Top-Up Modal */
+    .tu-odds-hint {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tu-odds-hint strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .tu-grid-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 0 2px 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .tu-tier-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      padding: 7px 2px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .tu-tier-row:last-child {
+      border-bottom: 0;
+    }
+
+    .tu-price {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .tu-sub {
+      font-size: 11px;
+      color: var(--dim);
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .tu-bonus-btn {
+      min-width: 124px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .tu-bonus-btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .tu-bonus-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tu-bonus-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      font-size: 10px;
+    }
+
+    .tu-reset-note {
+      font-size: 10.5px;
+      color: var(--dim);
+      margin-top: 8px;
+    }
+
+    /* Undo Toast */
+    .undo-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 80;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 8px 10px 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .undo-toast.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
     .save-id-status {
       min-height: 16px;
       margin-top: 8px;
@@ -1090,13 +1581,64 @@
     .save-id-status.err {
       color: var(--danger);
     }
+
+    .shared-banner {
+      margin-top: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .shared-banner.open {
+      display: flex;
+    }
+
+    .shared-banner-note {
+      color: var(--muted);
+    }
+
+    .share-link-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .share-link-input {
+      flex: 1;
+      min-width: 0;
+    }
   </style>
 </head>
 <body>
   <div class="app">
     <header class="topbar">
       <div class="topbar-left">
-        <h1 class="title">HSR Warp Planner</h1>
+        <div class="game-switcher" id="gameSwitcher">
+          <button type="button" class="game-switcher-btn" id="gameSwitcherBtn" aria-haspopup="menu" aria-expanded="false" title="Switch game planner">
+            <img class="game-switcher-icon" src="images/icon-pass.png" alt="" width="22" height="22" />
+            <h1 class="title">HSR Warp Planner</h1>
+            <span class="game-switcher-caret" aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="game-switcher-menu" role="menu" aria-label="Switch planner">
+            <a class="game-switcher-opt active" href="index.html" role="menuitem">
+              <img class="game-switcher-icon" src="images/icon-pass.png" alt="" width="22" height="22" />
+              <span>HSR Warp Planner</span>
+            </a>
+            <a class="game-switcher-opt" href="wuwa.html" role="menuitem">
+              <img class="game-switcher-icon" src="images/wuwa-tide.png" alt="" width="22" height="22" />
+              <span>WuWa Convene Planner</span>
+            </a>
+          </div>
+        </div>
         <nav class="tabs" aria-label="Planner views">
           <button type="button" class="tab-btn active" data-tab="roadmap">Roadmap Planner</button>
           <button type="button" class="tab-btn" data-tab="simple">Simple Calculator</button>
@@ -1113,13 +1655,12 @@
           <span>Save / Load</span>
           <span class="save-id-dot" id="saveIdDot" aria-hidden="true"></span>
         </button>
-        <button type="button" class="btn sm" id="copyImageBtn" title="Copy summary image to clipboard">
+        <button type="button" class="btn sm" id="sharePlanBtn" title="Create a shareable link with a Discord image embed">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <polyline points="21 15 16 10 5 21"></polyline>
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
           </svg>
-          <span>Copy Image</span>
+          <span>Share</span>
         </button>
         <div class="info-tip" id="roadmapAssumptionsTip">
           <button type="button" class="info-tip-btn" aria-label="Roadmap Planner assumptions" aria-expanded="false">?</button>
@@ -1130,7 +1671,7 @@
             </div>
             <ul class="info-tip-list">
               <li>Phase Timing: Calculations are most accurate assuming it is Day 1 of your selected Current Phase, since the full income for that phase is included.</li>
-              <li>Patch Income: Base pulls (F2P 78, Express 97, Express + Glory 105) plus up to 17 Endgame pulls (2,700 Jades), split 60% P1 / 40% P2. Income starts accruing from your selected Current Phase, and any skipped phases before or between entries are saved automatically.</li>
+              <li>Patch Income: Base pulls (F2P 78, Express 97, Express &amp; Glory 105, Express &amp; Glory+ 106; Nameless Medal adds 200 Jades / 1.25 pulls over Glory) plus up to 17 Endgame pulls (2,700 Jades), split 60% P1 / 40% P2. Expansion x.0 patches (e.g. 5.0) add +15 bonus pulls and anniversary patches (5.3) add +20 bonus pulls, also split 60% / 40%. Income starts accruing from your selected Current Phase, and any skipped phases before or between entries are saved automatically.</li>
               <li>Character Banner: 0.6% base rate, soft pity at 74 (+6%/pull), hard pity at 90, 56.25% featured rate.</li>
               <li>Light Cone Banner: 0.8% base rate, soft pity at 66 (+7%/pull), hard pity at 80, 78.125% featured rate.</li>
               <li>Starlight Refund: 7.5% average pull refund is automatically factored into phase costs.</li>
@@ -1145,15 +1686,26 @@
       </div>
     </header>
 
+    <div class="shared-banner" id="sharedBanner" role="status" aria-live="polite">
+      <div>
+        <strong>Viewing a shared plan.</strong>
+        <span class="shared-banner-note" id="sharedBannerNote">Your saved plan is untouched.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="btn sm" id="exitSharedBtn">Back to my plan</button>
+        <button type="button" class="btn primary sm" id="keepSharedBtn">Use as my plan</button>
+      </div>
+    </div>
+
     <section id="roadmapView">
       <div class="controls-panel">
         <div class="controls-row">
           <div class="field">
-            <label for="startPulls">Current Pulls</label>
+            <label for="startPulls"><span class="label-with-icon"><img class="ui-icon" src="images/icon-pass.png" alt="" width="15" height="15" />Current Pulls</span></label>
             <input class="control num" type="number" id="startPulls" min="0" max="50000" step="1" />
           </div>
           <div class="field">
-            <label for="startJades">Current Jades</label>
+            <label for="startJades"><span class="label-with-icon"><img class="ui-icon" src="images/icon-jade.png" alt="" width="15" height="15" />Current Jades</span></label>
             <input class="control num" type="number" id="startJades" min="0" max="8000000" step="10" />
           </div>
           <div class="field">
@@ -1167,7 +1719,7 @@
             </label>
           </div>
           <div class="field">
-            <label for="initLcPity">LC Pity</label>
+            <label for="initLcPity">Light Cone Pity</label>
             <input class="control num" type="number" id="initLcPity" min="0" max="79" />
           </div>
           <div class="field">
@@ -1188,13 +1740,12 @@
           </div>
 
           <div class="field">
-            <label for="incomeTier">Patch Income</label>
-            <select class="control" id="incomeTier">
-              <option value="f2p">F2P (78 base)</option>
-              <option value="express">Express Pass (97 base)</option>
-              <option value="glory">Express + Glory (105 base)</option>
-              <option value="custom">Custom Base</option>
-            </select>
+            <label for="incomeTierBtn">Patch Income</label>
+            <div class="income-dd" id="incomeTierDd">
+              <button type="button" class="income-dd-trigger" id="incomeTierBtn" aria-haspopup="listbox" aria-expanded="false"></button>
+              <span class="income-dd-caret" aria-hidden="true">&#9662;</span>
+              <div class="income-dd-menu" id="incomeTierMenu" role="listbox" aria-label="Patch Income"></div>
+            </div>
           </div>
 
           <div class="field" id="customIncomeField" style="display:none;">
@@ -1302,11 +1853,11 @@
         <div class="card">
           <div class="controls-row" style="grid-template-columns:repeat(2,minmax(0,1fr));">
             <div class="field">
-              <label for="sPulls">Pulls</label>
+              <label for="sPulls"><span class="label-with-icon"><img class="ui-icon" src="images/icon-pass.png" alt="" width="15" height="15" />Pulls</span></label>
               <input class="control num" type="number" id="sPulls" min="0" max="50000" step="1" />
             </div>
             <div class="field">
-              <label for="sJades">Jades</label>
+              <label for="sJades"><span class="label-with-icon"><img class="ui-icon" src="images/icon-jade.png" alt="" width="15" height="15" />Jades</span></label>
               <input class="control num" type="number" id="sJades" min="0" max="8000000" step="10" />
             </div>
             <div class="field">
@@ -1320,7 +1871,7 @@
               </label>
             </div>
             <div class="field">
-              <label for="sLcPity">LC Pity</label>
+              <label for="sLcPity">Light Cone Pity</label>
               <input class="control num" type="number" id="sLcPity" min="0" max="79" />
             </div>
             <div class="field">
@@ -1376,17 +1927,32 @@
 
   <!-- Top-Up Modal -->
   <div class="modal-backdrop" id="topupModal" aria-hidden="true">
-    <div class="modal" style="max-width:440px;">
+    <div class="modal" style="max-width:460px;">
       <div class="modal-head">
         <strong id="tuTitle">Top-Up</strong>
         <button type="button" class="btn sm" id="closeTopup">Done</button>
       </div>
+      <div class="tu-odds-hint num" id="tuOddsHint"></div>
+      <div class="tu-grid-head">
+        <span>Pack</span>
+        <span style="min-width:124px;text-align:center;">2&times; Bonus</span>
+        <span style="min-width:74px;text-align:right;">Standard</span>
+      </div>
       <div id="tuRows"></div>
-      <div class="pop-foot num" style="margin-top:12px;">
+      <div class="tu-reset-note">
+        2x bonuses are one time per cycle, resetting upon the anniversary phase.
+      </div>
+      <div class="pop-foot num" style="margin-top:10px;">
         <span id="tuTotalPulls">+0 pulls</span>
         <span id="tuTotalUsd">$0.00</span>
       </div>
     </div>
+  </div>
+
+  <!-- Undo Delete Toast -->
+  <div class="undo-toast" id="undoToast" role="status" aria-live="polite">
+    <span id="undoToastMsg">Deleted phase</span>
+    <button type="button" class="btn sm primary" id="undoDeleteBtn">Undo</button>
   </div>
 
   <!-- Add Phase Modal -->
@@ -1446,17 +2012,23 @@
     </div>
   </div>
 
-  <!-- Share Image Fallback Modal -->
-  <div class="modal-backdrop" id="shareImgModal" aria-hidden="true">
-    <div class="modal" style="max-width:760px;">
+  <!-- Share Plan Modal -->
+  <div class="modal-backdrop" id="sharePlanModal" aria-hidden="true">
+    <div class="modal" style="max-width:720px;">
       <div class="modal-head">
-        <strong>Copy Image</strong>
+        <strong>Share Plan</strong>
         <button type="button" class="btn ghost sm" id="closeShareImgBtn" aria-label="Close">&times;</button>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-        Direct clipboard copy is blocked in embedded previews—<strong>right-click the image</strong> below and select <strong>Copy Image</strong> (one-click copy works automatically on your live Vercel site).
+      <div id="shareLinkSection">
+        <div class="share-link-row">
+          <input class="control share-link-input" id="shareLinkInput" readonly aria-label="Shareable plan link" />
+          <button type="button" class="btn primary sm" id="copyShareLinkBtn">Copy Link</button>
+        </div>
+        <div id="shareModalNote" style="font-size:11px;color:var(--muted);margin-bottom:10px;">
+          Paste this link in Discord for an image embed preview. Clicking the link loads the plan temporarily without overwriting anyone's saved data. Links expire after 30 days.
+        </div>
       </div>
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;overflow:auto;max-height:62vh;text-align:center;">
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;overflow:auto;max-height:58vh;text-align:center;">
         <img id="shareImgPreview" alt="HSR Warp Planner Summary" style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:4px;" />
       </div>
       <div class="ap-footer">
@@ -1468,13 +2040,21 @@
 
   <script>
     const VERSIONS = ["4.8", "5.0", "5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "5.8"];
-    const INCOME_BASES = { f2p: 78, express: 97, glory: 105 };
+    const INCOME_BASES = { f2p: 78, express: 97, glory: 105, glory_plus: 106 };
+    const INCOME_TIER_OPTIONS = [
+      { value: "f2p", label: "F2P (78 base)", short: "F2P", icons: [] },
+      { value: "express", label: "Express Pass (97 base)", short: "Express", icons: [] },
+      { value: "glory", label: "Express & Glory (105 base)", short: "Express & Glory", icons: [] },
+      { value: "glory_plus", label: "Express & Glory+ (106 base)", short: "Express & Glory+", icons: [], title: "Includes $19.99 Nameless Medal (+200 Jades / 1.25 pulls over Glory)" },
+      { value: "custom", label: "Custom Base", short: "Custom", icons: [] }
+    ];
     const PHASE_SPLIT = { 1: 0.60, 2: 0.40 };
     const CHAR_RATE = 0.5625; // empirical 50/50 + featured pool rate
     const LC_RATE = 0.78125;  // empirical 75/25 + featured pool rate
     const ROADMAP_STARLIGHT_REFUND = 0.075;
     const STORAGE_KEY = "hsr_warp_planner_state_v1";
     const SAVE_ID_KEY = "hsr_warp_planner_save_id_v1";
+    const SYNC_HASH_KEY = "hsr_warp_planner_sync_hash_v1";
     const PLAN_ID_REGEX = /^[a-z0-9][a-z0-9_-]{1,39}$/;
 
     const PROJECTED_LEAKS = {
@@ -1527,6 +2107,39 @@
       { id: "p1_b",   label: "$0.99 (2x Bonus)",  shards: 120,   usd: 0.99 },
       { id: "p1",     label: "$0.99 (Standard)",  shards: 60,    usd: 0.99 }
     ];
+
+    const TOPUP_TIERS = [
+      { usd: 99.99, bonusId: "p100_b", stdId: "p100", bonusShards: 12960, stdShards: 8080 },
+      { usd: 49.99, bonusId: "p50_b",  stdId: "p50",  bonusShards: 6560,  stdShards: 3880 },
+      { usd: 29.99, bonusId: "p30_b",  stdId: "p30",  bonusShards: 3960,  stdShards: 2240 },
+      { usd: 14.99, bonusId: "p15_b",  stdId: "p15",  bonusShards: 1960,  stdShards: 1090 },
+      { usd: 4.99,  bonusId: "p5_b",   stdId: "p5",   bonusShards: 600,   stdShards: 330 },
+      { usd: 0.99,  bonusId: "p1_b",   stdId: "p1",   bonusShards: 120,   stdShards: 60 }
+    ];
+
+    function getTopupBonusEra(version) {
+      const parts = String(version || "0.0").split(".");
+      const major = Number(parts[0]) || 0;
+      const minor = Number(parts[1]) || 0;
+      // 2x bonus resets on every X.3 patch (so 4.3-5.2 share era 4, 5.3-6.2 share era 5, etc.)
+      return minor >= 3 ? major : major - 1;
+    }
+
+    function findBonusPackUsage(bonusId, targetPh) {
+      const curPhase = parsePhaseKey(state.currentPhase);
+      const currentIdx = curPhase ? getPhaseOrder(curPhase.version, curPhase.half) : -1;
+      const targetEra = getTopupBonusEra(targetPh.version);
+      for (const other of state.phases) {
+        if (other.id === targetPh.id) continue;
+        if (other.skipped) continue;
+        if (currentIdx >= 0 && getPhaseOrder(other.version, other.half) < currentIdx) continue;
+        if (getTopupBonusEra(other.version) !== targetEra) continue;
+        if (other.topups && Number(other.topups[bonusId]) > 0) {
+          return other;
+        }
+      }
+      return null;
+    }
 
     function defaultState() {
       return {
@@ -1591,12 +2204,17 @@
       }
     }
 
+    let isViewingShared = false;
+
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        // Ignore storage quota or private mode errors
+      if (!isViewingShared) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota or private mode errors
+        }
       }
+      if (typeof updateSaveIdIndicator === "function") updateSaveIdIndicator();
     }
 
     let state = loadState();
@@ -1719,8 +2337,30 @@
       return { base, eg, total, p1, p2 };
     }
 
+    const ANNIVERSARY_VERSIONS = new Set(["5.3"]);
+
+    function getPhaseBonusInfo(phaseIdx) {
+      const vi = Math.floor(phaseIdx / 2);
+      const half = (phaseIdx % 2 === 0) ? 1 : 2;
+      const ver = VERSIONS[vi];
+      if (!ver) return { pulls: 0, label: "", fullLabel: "", total: 0, ver: "" };
+      const minor = Number(ver.split(".")[1]);
+      if (minor === 0) {
+        const total = 15;
+        const p1 = Math.round(total * PHASE_SPLIT[1]);
+        return { pulls: half === 1 ? p1 : total - p1, label: "x.0", fullLabel: "x.0 expansion bonus", total, ver };
+      }
+      if (ANNIVERSARY_VERSIONS.has(ver)) {
+        const total = 20;
+        const p1 = Math.round(total * PHASE_SPLIT[1]);
+        return { pulls: half === 1 ? p1 : total - p1, label: "Anni", fullLabel: "Anniversary bonus", total, ver };
+      }
+      return { pulls: 0, label: "", fullLabel: "", total: 0, ver };
+    }
+
     function getIncomeForPhaseIndex(phaseIdx, patch) {
-      return (phaseIdx % 2 === 0) ? patch.p1 : patch.p2;
+      const base = (phaseIdx % 2 === 0) ? patch.p1 : patch.p2;
+      return base + getPhaseBonusInfo(phaseIdx).pulls;
     }
 
     function getTopupTotals(topups) {
@@ -1937,16 +2577,6 @@
       });
       document.getElementById("roadmapView").style.display = state.tab === "roadmap" ? "" : "none";
       document.getElementById("simpleView").style.display = state.tab === "simple" ? "" : "none";
-      const roadmapTip = document.getElementById("roadmapAssumptionsTip");
-      if (roadmapTip) {
-        const isRoadmap = state.tab === "roadmap";
-        roadmapTip.style.display = isRoadmap ? "" : "none";
-        if (!isRoadmap) {
-          roadmapTip.classList.remove("open");
-          const btn = roadmapTip.querySelector(".info-tip-btn");
-          if (btn) btn.setAttribute("aria-expanded", "false");
-        }
-      }
 
       // Sync Account & Income Controls (preserve active input while typing)
       setInputIfUnfocused("startPulls", state.startPulls);
@@ -1967,7 +2597,7 @@
         addPhaseBtn.disabled = !curPhase;
         addPhaseBtn.title = curPhase ? "Add a phase to your roadmap" : "Select Current Phase first";
       }
-      document.getElementById("incomeTier").value = state.incomeTier;
+      renderIncomeTierControl();
       setInputIfUnfocused("customIncomeVal", state.customIncomeVal);
 
       const isCustomIncome = state.incomeTier === "custom";
@@ -1991,6 +2621,59 @@
       renderSimple();
     }
 
+    function extraPullsForOddsTarget(prevDist, addedThisRow, costPmf, targetProb) {
+      if (!prevDist || !costPmf) return 0;
+      const maxCost = costPmf.length - 1;
+      const costCdf = new Float64Array(costPmf.length);
+      let acc = 0;
+      for (let i = 0; i < costPmf.length; i++) {
+        acc += costPmf[i];
+        costCdf[i] = acc;
+      }
+
+      let maxRem = -1;
+      let prevMass = 0;
+      for (let b = 0; b < prevDist.length; b++) {
+        const p = prevDist[b];
+        if (p > 1e-15) {
+          prevMass += p;
+          maxRem = b;
+        }
+      }
+      // If prior cumulative odds already hit 0%, measure against this row's own added pulls
+      const useOwnOnly = prevMass <= 1e-12;
+      const goal = useOwnOnly ? targetProb : prevMass * targetProb;
+
+      const oddsWithExtra = extra => {
+        if (useOwnOnly) {
+          const idx = Math.floor(addedThisRow + extra);
+          if (idx < 0) return 0;
+          return idx >= maxCost ? costCdf[maxCost] : costCdf[idx];
+        }
+        let sum = 0;
+        for (let b = 0; b <= maxRem; b++) {
+          const pb = prevDist[b];
+          if (pb <= 1e-15) continue;
+          const idx = Math.floor(b + addedThisRow + extra);
+          if (idx < 0) continue;
+          sum += pb * (idx >= maxCost ? 1 : costCdf[idx]);
+        }
+        return sum;
+      };
+
+      if (oddsWithExtra(0) >= goal - 1e-9) return 0;
+      let hi = Math.max(10, maxCost);
+      while (hi < 5000 && oddsWithExtra(hi) < goal - 1e-9) hi *= 2;
+      if (oddsWithExtra(hi) < goal - 1e-9) return null;
+      let lo = 0;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (oddsWithExtra(mid) >= goal - 1e-9) hi = mid;
+        else lo = mid + 1;
+      }
+      return lo;
+    }
+
     function computeRoadmapData(patch) {
       const curPhase = parsePhaseKey(state.currentPhase);
       if (!curPhase) return null;
@@ -2000,6 +2683,7 @@
 
       let runningAvgPulls = initPulls;
       let totalAvgCost = 0;
+      let totalTopupUsd = 0;
       let remDist = new Float64Array(initPulls + 1);
       remDist[initPulls] = 1.0;
 
@@ -2009,18 +2693,21 @@
       let usedCharInit = false;
       let usedLcInit = false;
       let pastCount = 0;
+      let activeCount = 0;
 
       const rows = state.phases.map(ph => {
         const phaseIdx = getPhaseOrder(ph.version, ph.half);
         const charCopies = clamp(ph.charCopies, 0, 7);
         const lcCopies = clamp(ph.lcCopies, 0, 5);
         const tu = getTopupTotals(ph.topups);
+        const isSkipped = !!ph.skipped;
 
         if (phaseIdx < currentIdx) {
           pastCount++;
           return {
             ph,
             isPast: true,
+            isSkipped,
             charCopies,
             lcCopies,
             tu,
@@ -2031,24 +2718,61 @@
             cumOddsPct: 0,
             phaseOddsPct: 0,
             cumOddsText: "—",
-            phaseOddsText: "—"
+            phaseOddsText: "—",
+            need75: 0,
+            need90: 0
           };
         }
 
+        if (isSkipped) {
+          // Muted what-if phase: excluded from costs/odds, its phase income naturally saves for later phases
+          return {
+            ph,
+            isPast: false,
+            isSkipped: true,
+            charCopies,
+            lcCopies,
+            tu,
+            skippedIncome: 0,
+            phaseIncome: 0,
+            avgCost: 0,
+            startDisplay: 0,
+            cumOddsPct: 0,
+            phaseOddsPct: 0,
+            cumOddsText: "—",
+            phaseOddsText: "—",
+            need75: 0,
+            need90: 0
+          };
+        }
+
+        activeCount++;
         let skippedIncome = 0;
         let phaseIncome = 0;
+        let phaseBonus = { pulls: 0, label: "", fullLabel: "", total: 0, ver: "" };
+        const skippedBonusByVer = new Map();
 
         if (phaseIdx >= nextIncomeIdx) {
           for (let idx = nextIncomeIdx; idx < phaseIdx; idx++) {
             skippedIncome += getIncomeForPhaseIndex(idx, patch);
+            const sb = getPhaseBonusInfo(idx);
+            if (sb.pulls > 0) {
+              const prev = skippedBonusByVer.get(sb.ver) || { pulls: 0, label: sb.label, fullLabel: sb.fullLabel };
+              prev.pulls += sb.pulls;
+              skippedBonusByVer.set(sb.ver, prev);
+            }
           }
           phaseIncome = getIncomeForPhaseIndex(phaseIdx, patch);
+          phaseBonus = getPhaseBonusInfo(phaseIdx);
           nextIncomeIdx = phaseIdx + 1;
         } else {
-          // Shares the same phase as a previous row
+          // Shares the same phase as a previous active row
           skippedIncome = 0;
           phaseIncome = 0;
         }
+        const skippedBonusNote = [...skippedBonusByVer.entries()]
+          .map(([ver, info]) => `+${info.pulls} from ${ver} (${info.label})`)
+          .join(", ");
 
         const rowCharPity = (!usedCharInit && charCopies > 0) ? clamp(state.initCharPity, 0, 89) : 0;
         const rowCharGuar = (!usedCharInit && charCopies > 0) ? !!state.initCharGuar : false;
@@ -2062,11 +2786,16 @@
         const netPmf = scaleCostPmfForRefund(rawPmf, ROADMAP_STARLIGHT_REFUND);
         const avgCost = Math.round(expectedValue(netPmf));
         totalAvgCost += avgCost;
+        totalTopupUsd += tu.usd;
 
         const startDisplay = Math.round(runningAvgPulls + skippedIncome);
         runningAvgPulls = startDisplay + phaseIncome + tu.pulls - avgCost;
 
         const addedThisRow = skippedIncome + phaseIncome + tu.pulls;
+        const prevDist = remDist;
+        const need75 = extraPullsForOddsTarget(prevDist, addedThisRow, netPmf, 0.75);
+        const need90 = extraPullsForOddsTarget(prevDist, addedThisRow, netPmf, 0.90);
+
         const step = advanceRemainingDist(remDist, addedThisRow, netPmf);
         remDist = step.nextDist;
         const cumOdds = step.odds;
@@ -2078,21 +2807,26 @@
         return {
           ph,
           isPast: false,
+          isSkipped: false,
           charCopies,
           lcCopies,
           tu,
           skippedIncome,
+          skippedBonusNote,
           phaseIncome,
+          phaseBonus,
           avgCost,
           startDisplay,
           cumOddsPct: cumOdds * 100,
           phaseOddsPct: phaseOdds * 100,
           cumOddsText: formatOddsPct(cumOdds * 100),
-          phaseOddsText: formatOddsPct(phaseOdds * 100)
+          phaseOddsText: formatOddsPct(phaseOdds * 100),
+          need75,
+          need90
         };
       });
 
-      return { initPulls, rows, totalAvgCost, pastCount };
+      return { initPulls, rows, totalAvgCost, totalTopupUsd, pastCount, activeCount };
     }
 
     function renderRoadmapTable(patch) {
@@ -2137,7 +2871,7 @@
         return;
       }
 
-      const { rows, totalAvgCost, pastCount } = computeRoadmapData(patch);
+      const { rows, totalAvgCost, totalTopupUsd, pastCount, activeCount } = computeRoadmapData(patch);
 
       if (clearPastBtn) {
         if (pastCount > 0) {
@@ -2148,13 +2882,28 @@
         }
       }
 
+      const formatOddsTip = r => {
+        if (r.need90 === 0) return "At least 90% odds";
+        const parts = [];
+        if (r.need75 > 0) parts.push(`+${r.need75} pulls for 75%`);
+        if (r.need90 > 0) parts.push(`+${r.need90} pulls for 90%`);
+        return parts.length ? parts.join(" · ") : "Add more pulls to reach 75%/90%";
+      };
+
       const rowsHtml = rows.map(r => {
-        const { ph, isPast, charCopies, lcCopies, tu, skippedIncome, phaseIncome, avgCost, startDisplay, cumOddsPct, phaseOddsPct, cumOddsText, phaseOddsText } = r;
+        const { ph, isPast, isSkipped, charCopies, lcCopies, tu, skippedIncome, skippedBonusNote, phaseIncome, phaseBonus, avgCost, startDisplay, cumOddsPct, phaseOddsPct, cumOddsText, phaseOddsText } = r;
         const projected = getProjectedChars(ph.version, ph.half);
         const isCustomChar = ph.characterMode === "custom" || projected.length === 0 || !projected.includes(ph.character);
+        const isMuted = isPast || isSkipped;
+        const rowCls = isPast ? "row-past" : (isSkipped ? "row-skipped" : "");
+        const oddsTip = !isMuted ? escapeAttr(formatOddsTip(r)) : "";
+
+        const eyeSvg = isSkipped
+          ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`
+          : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
 
         return `
-          <tr class="${isPast ? "row-past" : ""}">
+          <tr class="${rowCls}">
             <td style="white-space:nowrap;">
               <div style="display:inline-flex;align-items:center;gap:4px;">
                 <select class="goal-select num" data-phase-ver="${ph.id}" aria-label="Patch Version">
@@ -2206,12 +2955,18 @@
             <td class="num">
               ${isPast
                 ? `<span class="past-badge" title="Earlier than Current Phase — excluded from calculations">Past</span>`
-                : `<div class="${startDisplay < 0 ? "neg" : ""}">${startDisplay}</div>
-                   ${skippedIncome > 0 ? `<div style="font-size:10px;color:var(--muted);">+${skippedIncome} saved</div>` : ""}`}
+                : (isSkipped
+                    ? `<span class="skip-badge" title="Temporarily skipped — pulls are saved for later phases">Skipped</span>`
+                    : `<div class="${startDisplay < 0 ? "neg" : ""}">${startDisplay}</div>
+                       ${skippedIncome > 0 ? `<div style="font-size:10px;color:var(--muted);"${skippedBonusNote ? ` title="Includes ${escapeAttr(skippedBonusNote)}"` : ""}>+${skippedIncome} saved</div>` : ""}`)}
             </td>
-            <td class="num">${isPast ? `<span style="color:var(--dim);">—</span>` : `+${phaseIncome}`}</td>
+            <td class="num">${isMuted
+              ? `<span style="color:var(--dim);">—</span>`
+              : `<div>+${phaseIncome}</div>${phaseBonus && phaseBonus.pulls > 0
+                  ? `<div style="font-size:10px;color:var(--muted);" title="Includes +${phaseBonus.pulls} pulls from the ${escapeAttr(phaseBonus.fullLabel)} (+${phaseBonus.total} total across ${escapeAttr(phaseBonus.ver)})">+${phaseBonus.pulls} ${escapeHtml(phaseBonus.label)}</div>`
+                  : ""}`}</td>
             <td class="num">
-              ${isPast
+              ${isMuted
                 ? `<span style="color:var(--dim);">—</span>`
                 : `<div style="display:inline-flex;align-items:center;gap:4px;">
                     <button type="button" class="btn sm" data-topup="${ph.id}">
@@ -2222,21 +2977,24 @@
                       : ""}
                   </div>`}
             </td>
-            <td class="num">${isPast ? `<span style="color:var(--dim);">—</span>` : avgCost}</td>
-            <td class="num">
-              ${isPast
+            <td class="num">${isMuted ? `<span style="color:var(--dim);">—</span>` : avgCost}</td>
+            <td class="num" ${oddsTip ? `title="${oddsTip}"` : ""}>
+              ${isMuted
                 ? `<span style="color:var(--dim);">—</span>`
                 : `<div>${cumOddsText}</div>
                    <div class="odds-bar"><i style="width:${Math.min(100, Math.max(0, cumOddsPct)).toFixed(1)}%;"></i></div>`}
             </td>
-            <td class="num">
-              ${isPast
+            <td class="num" ${oddsTip ? `title="${oddsTip}"` : ""}>
+              ${isMuted
                 ? `<span style="color:var(--dim);">—</span>`
                 : `<div>${phaseOddsText}</div>
                    <div class="odds-bar"><i style="width:${Math.min(100, Math.max(0, phaseOddsPct)).toFixed(1)}%;"></i></div>`}
             </td>
-            <td style="text-align:right;">
-              <button type="button" class="btn danger-ghost sm" data-del="${ph.id}" title="Delete phase">&times;</button>
+            <td style="text-align:right;white-space:nowrap;">
+              <div class="row-actions">
+                ${isPast ? "" : `<button type="button" class="btn ghost sm row-action-btn ${isSkipped ? "is-skipped" : ""}" data-skip="${ph.id}" title="${isSkipped ? "Include phase in plan" : "Skip phase (what-if)"}" aria-label="${isSkipped ? "Include phase in plan" : "Skip phase"}" aria-pressed="${isSkipped ? "true" : "false"}">${eyeSvg}</button>`}
+                <button type="button" class="btn danger-ghost sm row-action-btn" data-del="${ph.id}" title="Delete phase" aria-label="Delete phase">&times;</button>
+              </div>
             </td>
           </tr>
         `;
@@ -2245,9 +3003,12 @@
       tbody.innerHTML = rowsHtml;
 
       if (totalSpentEl) {
-        if (rows.length > pastCount) {
+        if (activeCount > 0) {
           totalSpentEl.style.display = "";
-          totalSpentEl.innerHTML = `Total Pulls Spent (Avg): <strong>${totalAvgCost.toLocaleString()} pulls</strong>`;
+          const usdPart = totalTopupUsd > 0
+            ? ` <span style="color:var(--dim);margin:0 5px;">&middot;</span> <strong>$${totalTopupUsd.toFixed(2)}</strong> top-ups`
+            : "";
+          totalSpentEl.innerHTML = `Total Pulls Spent (Avg): <strong>${totalAvgCost.toLocaleString()} pulls</strong>${usdPart}`;
         } else {
           totalSpentEl.style.display = "none";
           totalSpentEl.innerHTML = "";
@@ -2345,13 +3106,33 @@
       ctx.restore();
     }
 
-    function buildRoadmapCanvas(imgMap = null) {
+    function renderIncomeTierIcons(icons) {
+      if (!icons || icons.length === 0) return "";
+      return `<span class="income-dd-icons">${icons.map(src => `<img class="ui-icon dd" src="${escapeAttr(src)}" alt="" width="16" height="16" />`).join("")}</span>`;
+    }
+
+    function renderIncomeTierControl() {
+      const btn = document.getElementById("incomeTierBtn");
+      const menu = document.getElementById("incomeTierMenu");
+      if (!btn || !menu) return;
+      const active = INCOME_TIER_OPTIONS.find(o => o.value === state.incomeTier) || INCOME_TIER_OPTIONS[0];
+      btn.innerHTML = `${renderIncomeTierIcons(active.icons)}<span class="income-dd-label">${escapeHtml(active.label)}</span>`;
+      btn.title = active.title || active.label;
+      menu.innerHTML = INCOME_TIER_OPTIONS.map(opt => `
+        <button type="button" class="income-dd-opt ${opt.value === active.value ? "active" : ""}" data-income-opt="${opt.value}" role="option" aria-selected="${opt.value === active.value ? "true" : "false"}" ${opt.title ? `title="${escapeAttr(opt.title)}"` : ""}>
+          ${renderIncomeTierIcons(opt.icons)}
+          <span>${escapeHtml(opt.label)}</span>
+        </button>
+      `).join("");
+    }
+
+    function buildRoadmapCanvas(imgMap = null, uiIcons = null) {
       const patch = getPatchIncome();
       const data = computeRoadmapData(patch);
       if (!data) return null;
-      const rows = data.rows.filter(r => !r.isPast);
+      const rows = data.rows.filter(r => !r.isPast && !r.isSkipped);
       if (rows.length === 0) return null;
-      const { initPulls, totalAvgCost } = data;
+      const { initPulls, totalAvgCost, totalTopupUsd } = data;
       const fontSans = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
       const pad = 28;
       const width = 980;
@@ -2378,15 +3159,28 @@
       ctx.font = `600 18px ${fontSans}`;
       ctx.fillText("HSR Warp Planner — Roadmap", pad, pad + 20);
 
-      // Summary metadata line
-      const tierLabels = { f2p: "F2P", express: "Express", glory: "Express + Glory", custom: "Custom" };
+      // Summary metadata line (with matching inline icons when available)
+      const activeTier = INCOME_TIER_OPTIONS.find(o => o.value === state.incomeTier) || INCOME_TIER_OPTIONS[0];
       const curPhase = parsePhaseKey(state.currentPhase);
       const charPityStr = `Char Pity ${clamp(state.initCharPity, 0, 89)}${state.initCharGuar ? " (Guar.)" : ""}`;
-      const lcPityStr = `LC Pity ${clamp(state.initLcPity, 0, 79)}${state.initLcGuar ? " (Guar.)" : ""}`;
-      const metaLine = `Current: ${curPhase.label}  •  On Hand: ${initPulls.toLocaleString()} pulls  •  ${charPityStr}  •  ${lcPityStr}  •  Income: ${tierLabels[state.incomeTier] || "F2P"} (${patch.total}/patch)`;
-      ctx.fillStyle = "#9ca3af";
+      const lcPityStr = `Light Cone Pity ${clamp(state.initLcPity, 0, 79)}${state.initLcGuar ? " (Guar.)" : ""}`;
       ctx.font = `400 12px ${fontSans}`;
-      ctx.fillText(truncateText(ctx, metaLine, width - pad * 2), pad, pad + 44);
+      let mx = pad;
+      const my = pad + 44;
+      const drawMetaText = txt => {
+        ctx.fillStyle = "#9ca3af";
+        ctx.fillText(txt, mx, my);
+        mx += ctx.measureText(txt).width;
+      };
+      const drawMetaIcon = key => {
+        const icon = uiIcons && uiIcons[key];
+        if (!icon) return;
+        ctx.drawImage(icon, mx, my - 11, 13, 13);
+        mx += 16;
+      };
+      drawMetaText(`Current: ${curPhase.label}  •  `);
+      drawMetaIcon("pass");
+      drawMetaText(`${initPulls.toLocaleString()} pulls  •  ${charPityStr}  •  ${lcPityStr}  •  Income: ${activeTier.short} (${patch.total}/patch)`);
 
       // Table Card
       const cardX = pad;
@@ -2475,10 +3269,17 @@
           ctx.fillText(String(r.startDisplay), cols[3].x, yMid);
         }
 
-        // Income
+        // Income (+ x.0 / Anniversary bonus sublabel if any)
         ctx.fillStyle = "#f4f4f5";
         ctx.font = `400 12px ${fontSans}`;
-        ctx.fillText(`+${r.phaseIncome}`, cols[4].x, yMid);
+        if (r.phaseBonus && r.phaseBonus.pulls > 0) {
+          ctx.fillText(`+${r.phaseIncome}`, cols[4].x, yTop + 24);
+          ctx.fillStyle = "#9ca3af";
+          ctx.font = `400 10px ${fontSans}`;
+          ctx.fillText(`+${r.phaseBonus.pulls} ${r.phaseBonus.label}`, cols[4].x, yTop + 38);
+        } else {
+          ctx.fillText(`+${r.phaseIncome}`, cols[4].x, yMid);
+        }
 
         // Top-Up
         ctx.fillStyle = r.tu.pulls > 0 ? "#f4f4f5" : "#6b7280";
@@ -2525,7 +3326,9 @@
       ctx.lineTo(cardX + cardW, footY);
       ctx.stroke();
 
-      const totalText = `Total Pulls Spent (Avg): ${totalAvgCost.toLocaleString()} pulls`;
+      const totalText = totalTopupUsd > 0
+        ? `Total Pulls Spent (Avg): ${totalAvgCost.toLocaleString()} pulls  ·  $${totalTopupUsd.toFixed(2)} top-ups`
+        : `Total Pulls Spent (Avg): ${totalAvgCost.toLocaleString()} pulls`;
       ctx.fillStyle = "#f4f4f5";
       ctx.font = `600 12px ${fontSans}`;
       const tw = ctx.measureText(totalText).width;
@@ -2534,7 +3337,7 @@
       return canvas;
     }
 
-    function buildSimpleCanvas(imgMap = null) {
+    function buildSimpleCanvas(imgMap = null, uiIcons = null) {
       const s = state.simple;
       let totalChars = 0;
       let totalLcs = 0;
@@ -2591,10 +3394,17 @@
       ctx.font = `600 18px ${fontSans}`;
       ctx.fillText("HSR Warp Planner — Simple Calculator", pad, pad + 20);
 
-      const meta = `Pulls: ${totalPulls.toLocaleString()}  •  Char Pity ${clamp(s.charPity, 0, 89)}${s.charGuar ? " (Guar.)" : ""}  •  LC Pity ${clamp(s.lcPity, 0, 79)}${s.lcGuar ? " (Guar.)" : ""}  •  Refund ${(refund * 100).toFixed(1).replace(/\.0$/, "")}%`;
-      ctx.fillStyle = "#9ca3af";
       ctx.font = `400 12px ${fontSans}`;
-      ctx.fillText(truncateText(ctx, meta, width - pad * 2), pad, pad + 44);
+      let smx = pad;
+      const smy = pad + 44;
+      const sPassIcon = uiIcons && uiIcons.pass;
+      if (sPassIcon) {
+        ctx.drawImage(sPassIcon, smx, smy - 11, 13, 13);
+        smx += 16;
+      }
+      const meta = `${totalPulls.toLocaleString()} pulls  •  Char Pity ${clamp(s.charPity, 0, 89)}${s.charGuar ? " (Guar.)" : ""}  •  Light Cone Pity ${clamp(s.lcPity, 0, 79)}${s.lcGuar ? " (Guar.)" : ""}  •  Refund ${(refund * 100).toFixed(1).replace(/\.0$/, "")}%`;
+      ctx.fillStyle = "#9ca3af";
+      ctx.fillText(truncateText(ctx, meta, width - pad - smx), smx, smy);
 
       // Results Card
       const cardW = width - pad * 2;
@@ -2720,83 +3530,235 @@
 
     let shareImgDataUrl = "";
     let shareImgFilename = "hsr-warp-roadmap.png";
+    let shareLinkUrl = "";
 
-    function openShareImgModal(dataUrl, filename) {
-      shareImgDataUrl = dataUrl;
-      shareImgFilename = filename;
-      document.getElementById("shareImgPreview").src = dataUrl;
-      const modal = document.getElementById("shareImgModal");
+    function openSharePlanModal({ previewUrl, linkUrl, note, filename }) {
+      shareImgDataUrl = previewUrl || "";
+      shareImgFilename = filename || "hsr-warp-roadmap.png";
+      shareLinkUrl = linkUrl || "";
+
+      document.getElementById("shareImgPreview").src = shareImgDataUrl;
+      const linkSection = document.getElementById("shareLinkSection");
+      const linkInput = document.getElementById("shareLinkInput");
+      const copyBtn = document.getElementById("copyShareLinkBtn");
+      const noteEl = document.getElementById("shareModalNote");
+
+      if (linkSection && linkInput && copyBtn) {
+        linkSection.style.display = "";
+        linkInput.value = shareLinkUrl;
+        copyBtn.style.display = shareLinkUrl ? "" : "none";
+        linkInput.style.display = shareLinkUrl ? "" : "none";
+      }
+      if (noteEl && note) {
+        noteEl.textContent = note;
+      }
+
+      const modal = document.getElementById("sharePlanModal");
       modal.classList.add("open");
       modal.setAttribute("aria-hidden", "false");
     }
 
-    function closeShareImgModal() {
-      const modal = document.getElementById("shareImgModal");
+    function closeSharePlanModal() {
+      const modal = document.getElementById("sharePlanModal");
       modal.classList.remove("open");
       modal.setAttribute("aria-hidden", "true");
     }
 
-    async function exportCanvasToClipboardOrModal(canvas, filename) {
-      let copied = false;
-
-      if (navigator.clipboard && typeof navigator.clipboard.write === "function" && typeof ClipboardItem !== "undefined") {
-        // Test exportability first so a tainted canvas throws synchronously to the fallback handler
-        let testBlob = null;
-        try {
-          testBlob = await new Promise((resolve, reject) => {
-            try {
-              canvas.toBlob(b => (b ? resolve(b) : reject(new Error("Blob failed"))), "image/png");
-            } catch (e) {
-              reject(e);
-            }
-          });
-        } catch (err) {
-          if (err && err.name === "SecurityError") throw err;
+    function buildShareSummary(isRoadmap) {
+      if (isRoadmap) {
+        const patch = getPatchIncome();
+        const data = computeRoadmapData(patch);
+        const upcoming = data ? data.rows.filter(r => !r.isPast) : [];
+        if (upcoming.length === 0) {
+          return { title: "HSR Warp Planner — Roadmap", description: "Shared Honkai: Star Rail warp plan." };
         }
-
-        if (testBlob) {
-          try {
-            await navigator.clipboard.write([new ClipboardItem({ "image/png": testBlob })]);
-            copied = true;
-          } catch (err) {
-            copied = false;
-          }
-        }
+        const first = upcoming[0];
+        const last = upcoming[upcoming.length - 1];
+        const range = upcoming.length === 1
+          ? `${first.ph.version} P${first.ph.half}`
+          : `${first.ph.version} P${first.ph.half} → ${last.ph.version} P${last.ph.half}`;
+        const items = upcoming.slice(0, 4).map(r => {
+          const name = (r.ph.character || "").trim() || "Custom";
+          return `${name} (${formatGoalLabel(r.charCopies, r.lcCopies)})`;
+        });
+        if (upcoming.length > 4) items.push(`+${upcoming.length - 4} more`);
+        return {
+          title: `HSR Warp Planner — ${range}`,
+          description: `${items.join(", ")} · Avg: ${data.totalAvgCost.toLocaleString()} pulls`
+        };
       }
 
-      if (copied) {
-        showCopyStatus("Image copied!");
-      } else {
-        openShareImgModal(canvas.toDataURL("image/png"), filename);
+      const s = state.simple;
+      let totalChars = 0;
+      let totalLcs = 0;
+      for (const t of s.targets) {
+        totalChars += clamp(t.charCopies, 0, 7);
+        totalLcs += clamp(t.lcCopies, 0, 5);
+      }
+      const totalPulls = clamp(Math.floor(Number(s.pulls) || 0), 0, 50000)
+        + Math.floor(clamp(Number(s.jades) || 0, 0, 8000000) / 160);
+      const rawPmf = combinedGoalPmf(
+        totalChars,
+        totalLcs,
+        clamp(s.charPity, 0, 89),
+        !!s.charGuar,
+        clamp(s.lcPity, 0, 79),
+        !!s.lcGuar
+      );
+      const netPmf = scaleCostPmfForRefund(rawPmf, clamp(s.starlight, 0, 0.25));
+      const odds = formatOddsPct(cdfAt(netPmf, totalPulls) * 100);
+      return {
+        title: `HSR Warp Calculator — ${odds} odds`,
+        description: `${totalPulls.toLocaleString()} pulls · ${totalChars} char, ${totalLcs} LC · Avg: ${Math.round(expectedValue(netPmf)).toLocaleString()} pulls`
+      };
+    }
+
+    function encodeCanvasForShare(canvas) {
+      const qualities = [0.84, 0.72, 0.60];
+      for (const q of qualities) {
+        const url = canvas.toDataURL("image/jpeg", q);
+        if (url.length <= 650000) return url;
+      }
+      // Fallback scale-down for unusually tall roadmaps
+      const scaled = document.createElement("canvas");
+      const factor = 0.7;
+      scaled.width = Math.max(1, Math.round(canvas.width * factor));
+      scaled.height = Math.max(1, Math.round(canvas.height * factor));
+      const sctx = scaled.getContext("2d");
+      sctx.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+      return scaled.toDataURL("image/jpeg", 0.72);
+    }
+
+    async function copyTextToClipboard(text) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {
+        // Fallback below
+      }
+      return false;
+    }
+
+    function updateSharedBanner() {
+      const el = document.getElementById("sharedBanner");
+      if (el) el.classList.toggle("open", isViewingShared);
+    }
+
+    function clearShareUrlParam() {
+      try {
+        const url = new URL(location.href);
+        if (url.searchParams.has("share")) {
+          url.searchParams.delete("share");
+          history.replaceState(null, "", url.pathname + url.search + url.hash);
+        }
+      } catch (e) {
+        // Ignore history errors
       }
     }
 
-    async function handleCopyImage() {
+    async function handleSharePlan() {
       if (state.tab === "roadmap" && !parsePhaseKey(state.currentPhase)) {
         showCopyStatus("Select Current Phase first");
         return;
       }
 
-      const isRoadmap = state.tab === "roadmap";
-      const charNames = isRoadmap
-        ? state.phases.map(p => p.character)
-        : state.simple.targets.map(t => t.name);
-      const imgMap = await loadCanvasImages(charNames);
+      const btn = document.getElementById("sharePlanBtn");
+      const prevDisabled = btn ? btn.disabled : false;
+      if (btn) btn.disabled = true;
+      showCopyStatus("Creating share link...");
 
-      let canvas = isRoadmap ? buildRoadmapCanvas(imgMap) : buildSimpleCanvas(imgMap);
-      if (!canvas) {
-        showCopyStatus(isRoadmap && state.phases.length > 0 ? "No upcoming phases to copy" : "Add a phase first");
+      try {
+        const isRoadmap = state.tab === "roadmap";
+        const charNames = isRoadmap
+          ? state.phases.map(p => p.character)
+          : state.simple.targets.map(t => t.name);
+        const [imgMap, passIcon] = await Promise.all([
+          loadCanvasImages(charNames),
+          loadCanvasImage("images/icon-pass.png")
+        ]);
+        const uiIcons = { pass: passIcon };
+
+        let canvas = isRoadmap ? buildRoadmapCanvas(imgMap, uiIcons) : buildSimpleCanvas(imgMap, uiIcons);
+        if (!canvas) {
+          showCopyStatus(isRoadmap && state.phases.length > 0 ? "No upcoming phases to share" : "Add a phase first");
+          return;
+        }
+
+        const filename = isRoadmap ? "hsr-warp-roadmap.png" : "hsr-warp-calculator.png";
+        let previewUrl = "";
+        let embedDataUrl = "";
+        try {
+          embedDataUrl = encodeCanvasForShare(canvas);
+          previewUrl = canvas.toDataURL("image/png");
+        } catch (taintErr) {
+          canvas = isRoadmap ? buildRoadmapCanvas(null, null) : buildSimpleCanvas(null, null);
+          embedDataUrl = encodeCanvasForShare(canvas);
+          previewUrl = canvas.toDataURL("image/png");
+        }
+
+        if (location.protocol === "file:") {
+          showCopyStatus("");
+          openSharePlanModal({
+            previewUrl,
+            linkUrl: "",
+            note: "Share links work on your deployed Vercel site. You can still download the image below.",
+            filename
+          });
+          return;
+        }
+
+        const summary = buildShareSummary(isRoadmap);
+        const resp = await fetch("/api/share", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ state, summary, imgDataUrl: embedDataUrl })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.url) {
+          throw new Error(data.error || `Share failed (HTTP ${resp.status}).`);
+        }
+
+        const copied = await copyTextToClipboard(data.url);
+        showCopyStatus(copied ? "Share link copied!" : "Share link ready!");
+        openSharePlanModal({
+          previewUrl,
+          linkUrl: data.url,
+          note: "Paste this link in Discord for an image embed preview. Clicking the link loads the plan temporarily without overwriting anyone's saved data. Links expire after 30 days.",
+          filename
+        });
+      } catch (err) {
+        showCopyStatus(err.message || "Could not create share link");
+      } finally {
+        if (btn) btn.disabled = prevDisabled;
+      }
+    }
+
+    async function checkInitialShareParam() {
+      let shareId = "";
+      try {
+        shareId = (new URLSearchParams(location.search).get("share") || "").trim().toLowerCase();
+      } catch (e) {
         return;
       }
+      if (!shareId || location.protocol === "file:") return;
 
-      const filename = isRoadmap ? "hsr-warp-roadmap.png" : "hsr-warp-calculator.png";
+      showCopyStatus("Loading shared plan...");
       try {
-        await exportCanvasToClipboardOrModal(canvas, filename);
+        const resp = await fetch(`/api/share?id=${encodeURIComponent(shareId)}&json=1`);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.state) {
+          throw new Error(data.error || "Could not load shared plan.");
+        }
+        isViewingShared = true;
+        state = mergeLoadedState(data.state);
+        sortPhases();
+        updateSharedBanner();
+        render();
+        showCopyStatus("Viewing shared plan");
       } catch (err) {
-        // On direct file:// opens, local images can taint the canvas; fall back cleanly to text-only export
-        canvas = isRoadmap ? buildRoadmapCanvas(null) : buildSimpleCanvas(null);
-        await exportCanvasToClipboardOrModal(canvas, filename);
-        showCopyStatus("Copied text-only (open via server/Vercel for portraits)");
+        showCopyStatus(err.message || "Share link not found");
       }
     }
 
@@ -2893,20 +3855,53 @@
     function renderTopupModal() {
       const ph = state.phases.find(p => p.id === activeTopupPhaseId);
       if (!ph) return;
+
+      const hintEl = document.getElementById("tuOddsHint");
+      if (hintEl) {
+        const patch = getPatchIncome();
+        const data = computeRoadmapData(patch);
+        const row = data ? data.rows.find(r => r.ph.id === ph.id) : null;
+        if (row && !row.isPast && !row.isSkipped) {
+          let targetNote = "";
+          if (row.need90 === 0) {
+            targetNote = `<strong>&ge;90% odds</strong>`;
+          } else {
+            const parts = [];
+            if (row.need75 > 0) parts.push(`<strong>+${row.need75}</strong> for 75%`);
+            if (row.need90 > 0) parts.push(`<strong>+${row.need90}</strong> for 90%`);
+            targetNote = parts.length ? parts.join(" &middot; ") : "Add pulls for 75% / 90%";
+          }
+          hintEl.style.display = "";
+          hintEl.innerHTML = `<span>Odds: <strong>${row.cumOddsText}</strong></span><span>${targetNote}</span>`;
+        } else {
+          hintEl.style.display = "none";
+        }
+      }
+
       const rowsEl = document.getElementById("tuRows");
-      rowsEl.innerHTML = SHARD_PACKS.map(pack => {
-        const qty = Math.max(0, Math.floor(Number(ph.topups[pack.id]) || 0));
-        const pulls = (pack.shards / 160).toFixed(1).replace(/\.0$/, "");
+      rowsEl.innerHTML = TOPUP_TIERS.map(tier => {
+        const bonusSelected = Number(ph.topups[tier.bonusId]) > 0;
+        const stdQty = Math.max(0, Math.floor(Number(ph.topups[tier.stdId]) || 0));
+        const usedBy = !bonusSelected ? findBonusPackUsage(tier.bonusId, ph) : null;
+        const bonusPulls = (tier.bonusShards / 160).toFixed(1).replace(/\.0$/, "");
+        const stdPulls = (tier.stdShards / 160).toFixed(1).replace(/\.0$/, "");
+        const bonusLabel = bonusSelected
+          ? `&#10003; ${bonusPulls} pulls`
+          : (usedBy ? `Used · ${usedBy.version} P${usedBy.half}` : `+${bonusPulls} pulls`);
+
         return `
-          <div class="pop-row" style="margin-bottom:7px;">
+          <div class="tu-tier-row num">
             <div>
-              <div>${pack.label}</div>
-              <div style="font-size:11px;color:var(--muted);">${pack.shards.toLocaleString()} shards (${pulls} pulls)</div>
+              <div class="tu-price">$${tier.usd.toFixed(2)}</div>
+              <div class="tu-sub">${tier.stdShards.toLocaleString()} shards (${stdPulls} pulls)</div>
             </div>
-            <div class="stepper num">
-              <button type="button" data-tu-dec="${pack.id}">-</button>
-              <span style="min-width:22px;text-align:center;">${qty}</span>
-              <button type="button" data-tu-inc="${pack.id}">+</button>
+            <button type="button" class="tu-bonus-btn ${bonusSelected ? "active" : ""}" data-tu-bonus="${tier.bonusId}" ${usedBy ? `disabled title="2x bonus already used in ${usedBy.version} P${usedBy.half} (resets upon the anniversary phase)"` : `title="${tier.bonusShards.toLocaleString()} shards with 2x bonus"`}>
+              ${bonusLabel}
+            </button>
+            <div class="stepper">
+              <button type="button" data-tu-dec="${tier.stdId}" aria-label="Remove standard $${tier.usd.toFixed(2)} pack">-</button>
+              <span style="min-width:22px;text-align:center;">${stdQty}</span>
+              <button type="button" data-tu-inc="${tier.stdId}" aria-label="Add standard $${tier.usd.toFixed(2)} pack">+</button>
             </div>
           </div>
         `;
@@ -3079,10 +4074,10 @@
     }
 
     function closeAllDropdowns(exceptEl = null) {
-      document.querySelectorAll(".st-name-wrap.open, .rm-name-wrap.open").forEach(wrap => {
+      document.querySelectorAll(".st-name-wrap.open, .rm-name-wrap.open, .income-dd.open").forEach(wrap => {
         if (wrap === exceptEl) return;
         wrap.classList.remove("open");
-        wrap.querySelectorAll("[data-st-drop], [data-rm-drop]").forEach(btn => {
+        wrap.querySelectorAll("[data-st-drop], [data-rm-drop], #incomeTierBtn").forEach(btn => {
           btn.setAttribute("aria-expanded", "false");
         });
       });
@@ -3124,7 +4119,23 @@
     }
 
     // ---------- Event Listeners ----------
-    document.getElementById("copyImageBtn").addEventListener("click", handleCopyImage);
+    document.getElementById("sharePlanBtn").addEventListener("click", handleSharePlan);
+    document.getElementById("exitSharedBtn").addEventListener("click", () => {
+      isViewingShared = false;
+      state = loadState();
+      sortPhases();
+      updateSharedBanner();
+      clearShareUrlParam();
+      render();
+      showCopyStatus("Returned to your plan");
+    });
+    document.getElementById("keepSharedBtn").addEventListener("click", () => {
+      isViewingShared = false;
+      saveState();
+      updateSharedBanner();
+      clearShareUrlParam();
+      showCopyStatus("Saved as your plan!");
+    });
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -3156,8 +4167,21 @@
       render();
     });
 
-    document.getElementById("incomeTier").addEventListener("change", e => {
-      state.incomeTier = e.target.value;
+    document.getElementById("incomeTierBtn").addEventListener("click", e => {
+      e.stopPropagation();
+      const wrap = document.getElementById("incomeTierDd");
+      const btn = document.getElementById("incomeTierBtn");
+      const willOpen = !wrap.classList.contains("open");
+      closeAllDropdowns(wrap);
+      wrap.classList.toggle("open", willOpen);
+      btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    document.getElementById("incomeTierMenu").addEventListener("click", e => {
+      const opt = e.target.closest("[data-income-opt]");
+      if (!opt) return;
+      state.incomeTier = opt.dataset.incomeOpt;
+      closeAllDropdowns();
       render();
     });
 
@@ -3351,11 +4375,55 @@
         return;
       }
 
+      const skipBtn = e.target.closest("[data-skip]");
+      if (skipBtn) {
+        const ph = state.phases.find(p => p.id === skipBtn.dataset.skip);
+        if (ph) {
+          ph.skipped = !ph.skipped;
+          render();
+        }
+        return;
+      }
+
       const delBtn = e.target.closest("[data-del]");
       if (delBtn) {
-        state.phases = state.phases.filter(p => p.id !== delBtn.dataset.del);
-        render();
+        const idx = state.phases.findIndex(p => p.id === delBtn.dataset.del);
+        if (idx >= 0) {
+          const removed = JSON.parse(JSON.stringify(state.phases[idx]));
+          state.phases.splice(idx, 1);
+          render();
+          showUndoToast(removed);
+        }
       }
+    });
+
+    // Undo Delete Toast
+    let undoDeleteTimer = null;
+    let lastDeletedPhase = null;
+
+    function showUndoToast(removedPhase) {
+      lastDeletedPhase = removedPhase;
+      const toast = document.getElementById("undoToast");
+      const msg = document.getElementById("undoToastMsg");
+      if (!toast || !msg) return;
+      const name = (removedPhase.character || "").trim();
+      msg.textContent = `Deleted ${removedPhase.version} P${removedPhase.half}${name ? ` (${name})` : ""}`;
+      toast.classList.add("open");
+      clearTimeout(undoDeleteTimer);
+      undoDeleteTimer = setTimeout(() => {
+        toast.classList.remove("open");
+        lastDeletedPhase = null;
+      }, 5000);
+    }
+
+    document.getElementById("undoDeleteBtn").addEventListener("click", () => {
+      if (!lastDeletedPhase) return;
+      state.phases.push(lastDeletedPhase);
+      lastDeletedPhase = null;
+      clearTimeout(undoDeleteTimer);
+      document.getElementById("undoToast").classList.remove("open");
+      sortPhases();
+      render();
     });
 
     // Top-Up Modal Events
@@ -3364,18 +4432,31 @@
       if (!ph) return;
       if (!ph.topups || typeof ph.topups !== "object") ph.topups = {};
 
+      const bonusBtn = e.target.closest("[data-tu-bonus]");
+      if (bonusBtn && !bonusBtn.disabled) {
+        const bonusId = bonusBtn.dataset.tuBonus;
+        if (Number(ph.topups[bonusId]) > 0) {
+          delete ph.topups[bonusId];
+        } else if (!findBonusPackUsage(bonusId, ph)) {
+          ph.topups[bonusId] = 1;
+        }
+        render();
+        renderTopupModal();
+        return;
+      }
+
       const incId = e.target.dataset.tuInc;
       const decId = e.target.dataset.tuDec;
       if (incId) {
         ph.topups[incId] = (Number(ph.topups[incId]) || 0) + 1;
-        renderTopupModal();
         render();
+        renderTopupModal();
       } else if (decId) {
         const next = Math.max(0, (Number(ph.topups[decId]) || 0) - 1);
         if (next === 0) delete ph.topups[decId];
         else ph.topups[decId] = next;
-        renderTopupModal();
         render();
+        renderTopupModal();
       }
     });
 
@@ -3468,12 +4549,54 @@
       updateSaveIdIndicator();
     }
 
+    function hashStateStr(str) {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) + h) ^ str.charCodeAt(i);
+      }
+      return (h >>> 0).toString(36);
+    }
+
+    function getCurrentStateHash() {
+      try {
+        return hashStateStr(JSON.stringify(state));
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function getStoredSyncHash() {
+      try {
+        return localStorage.getItem(SYNC_HASH_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function markStateSynced(id) {
+      try {
+        localStorage.setItem(SYNC_HASH_KEY, getCurrentStateHash());
+      } catch (e) {
+        // Ignore storage errors
+      }
+      setStoredSaveId(id);
+    }
+
     function updateSaveIdIndicator() {
       const id = getStoredSaveId();
       const dot = document.getElementById("saveIdDot");
       const btn = document.getElementById("openSaveIdBtn");
-      if (dot) dot.classList.toggle("on", !!id);
-      if (btn) btn.title = id ? `Save or load plan (last ID: ${id})` : "Save or load your full plan with an ID";
+      const syncHash = getStoredSyncHash();
+      const isDirty = !!id && !!syncHash && getCurrentStateHash() !== syncHash;
+      if (dot) {
+        dot.classList.toggle("on", !!id);
+        dot.classList.toggle("dirty", isDirty);
+      }
+      if (btn) {
+        btn.title = id
+          ? (isDirty ? `Unsaved changes (last ID: ${id})` : `Synced with ID: ${id}`)
+          : "Save or load your full plan with an ID";
+      }
     }
 
     function setSaveIdStatus(msg, kind = "") {
@@ -3561,7 +4684,7 @@
         if (!resp.ok) {
           throw new Error(data.error || `Save failed (HTTP ${resp.status}).`);
         }
-        setStoredSaveId(id);
+        markStateSynced(id);
         const when = formatSavedTime(data.updatedAt);
         setSaveIdStatus(`Saved to "${id}"${when ? ` (${when})` : ""}.`, "ok");
         showCopyStatus(`Saved "${id}"`);
@@ -3595,8 +4718,8 @@
         }
         state = mergeLoadedState(data.state);
         sortPhases();
-        setStoredSaveId(id);
         render();
+        markStateSynced(id);
         const when = formatSavedTime(data.updatedAt);
         setSaveIdStatus(`Loaded "${id}"${when ? ` (saved ${when})` : ""}.`, "ok");
         showCopyStatus(`Loaded "${id}"`);
@@ -3616,11 +4739,21 @@
       if (e.target.id === "saveIdModal") closeSaveIdModal();
     });
 
-    // Share Image Modal Events
-    document.getElementById("closeShareImgBtn").addEventListener("click", closeShareImgModal);
-    document.getElementById("doneShareImgBtn").addEventListener("click", closeShareImgModal);
-    document.getElementById("shareImgModal").addEventListener("click", e => {
-      if (e.target.id === "shareImgModal") closeShareImgModal();
+    // Share Plan Modal Events
+    document.getElementById("closeShareImgBtn").addEventListener("click", closeSharePlanModal);
+    document.getElementById("doneShareImgBtn").addEventListener("click", closeSharePlanModal);
+    document.getElementById("sharePlanModal").addEventListener("click", e => {
+      if (e.target.id === "sharePlanModal") closeSharePlanModal();
+    });
+    document.getElementById("copyShareLinkBtn").addEventListener("click", async () => {
+      if (!shareLinkUrl) return;
+      const input = document.getElementById("shareLinkInput");
+      const copied = await copyTextToClipboard(shareLinkUrl);
+      if (!copied && input) {
+        input.select();
+        input.setSelectionRange(0, shareLinkUrl.length);
+      }
+      showCopyStatus(copied ? "Link copied!" : "Press Ctrl+C to copy");
     });
     document.getElementById("downloadShareImgBtn").addEventListener("click", () => {
       if (!shareImgDataUrl) return;
@@ -3727,7 +4860,58 @@
       }
     });
 
-    // Info Tooltips (? buttons)
+    // Info Tooltips (? buttons) with viewport-safe positioning
+    function positionInfoTipCard(tip) {
+      const btn = tip.querySelector(".info-tip-btn");
+      const card = tip.querySelector(".info-tip-card");
+      if (!btn || !card) return;
+
+      // On mobile, CSS handles centered modal layout cleanly
+      if (window.innerWidth <= 640) {
+        card.style.left = "";
+        card.style.right = "";
+        card.style.top = "";
+        card.style.bottom = "";
+        card.style.maxHeight = "";
+        return;
+      }
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 12;
+      const gap = 8;
+      const br = btn.getBoundingClientRect();
+
+      // Measure card width/height with unconstrained vertical bounds first
+      card.style.left = "0px";
+      card.style.top = "0px";
+      card.style.right = "auto";
+      card.style.bottom = "auto";
+      card.style.maxHeight = `${Math.max(180, vh - margin * 2)}px`;
+      const cr = card.getBoundingClientRect();
+      const cardW = cr.width;
+      const cardH = cr.height;
+
+      const spaceBelow = vh - br.bottom - margin - gap;
+      const spaceAbove = br.top - margin - gap;
+      const openBelow = spaceBelow >= cardH || spaceBelow >= spaceAbove;
+
+      const availH = Math.max(140, openBelow ? spaceBelow : spaceAbove);
+      card.style.maxHeight = `${Math.min(vh - margin * 2, availH)}px`;
+      const finalH = card.getBoundingClientRect().height;
+
+      let top = openBelow ? (br.bottom + gap) : (br.top - gap - finalH);
+      top = Math.max(margin, Math.min(vh - margin - finalH, top));
+
+      // Align with left edge for leaks button, right edge for top-right ? button, then clamp inside viewport
+      const preferRight = !card.classList.contains("leaks-card");
+      let left = preferRight ? (br.right - cardW) : br.left;
+      left = Math.max(margin, Math.min(vw - margin - cardW, left));
+
+      card.style.top = `${Math.round(top)}px`;
+      card.style.left = `${Math.round(left)}px`;
+    }
+
     document.querySelectorAll(".info-tip").forEach(tip => {
       const btn = tip.querySelector(".info-tip-btn");
       const closeBtn = tip.querySelector(".info-tip-close");
@@ -3738,6 +4922,7 @@
           closeAllInfoTips(tip);
           tip.classList.toggle("open", willOpen);
           btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+          if (willOpen) positionInfoTipCard(tip);
         });
       }
       if (closeBtn) {
@@ -3747,10 +4932,35 @@
           if (btn) btn.setAttribute("aria-expanded", "false");
         });
       }
+      // On mobile, tapping the dimmed backdrop closes the card
+      tip.addEventListener("click", e => {
+        if (e.target === tip && tip.classList.contains("open")) {
+          tip.classList.remove("open");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        }
+      });
     });
+
+    // Game Switcher
+    const gameSwitcherEl = document.getElementById("gameSwitcher");
+    const gameSwitcherBtnEl = document.getElementById("gameSwitcherBtn");
+    if (gameSwitcherEl && gameSwitcherBtnEl) {
+      gameSwitcherBtnEl.addEventListener("click", e => {
+        e.stopPropagation();
+        const willOpen = !gameSwitcherEl.classList.contains("open");
+        closeAllInfoTips();
+        closeAllDropdowns();
+        gameSwitcherEl.classList.toggle("open", willOpen);
+        gameSwitcherBtnEl.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      });
+    }
 
     // Global Outside Click, Resize/Scroll, and Escape Handlers
     document.addEventListener("click", e => {
+      if (gameSwitcherEl && !e.target.closest(".game-switcher")) {
+        gameSwitcherEl.classList.remove("open");
+        if (gameSwitcherBtnEl) gameSwitcherBtnEl.setAttribute("aria-expanded", "false");
+      }
       const egPop = document.getElementById("endgamePopover");
       if (egPop && egPop.style.display === "block" && !egPop.contains(e.target) && e.target.id !== "egModeCustom") {
         egPop.style.display = "none";
@@ -3758,23 +4968,30 @@
       if (!e.target.closest(".info-tip")) {
         closeAllInfoTips();
       }
-      if (!e.target.closest(".st-name-wrap") && !e.target.closest(".rm-name-wrap")) {
+      if (!e.target.closest(".st-name-wrap") && !e.target.closest(".rm-name-wrap") && !e.target.closest(".income-dd")) {
         closeAllDropdowns();
       }
     });
 
-    window.addEventListener("resize", () => closeAllDropdowns());
+    window.addEventListener("resize", () => {
+      closeAllDropdowns();
+      document.querySelectorAll(".info-tip.open").forEach(positionInfoTipCard);
+    });
     document.querySelector(".table-scroll").addEventListener("scroll", () => closeAllDropdowns());
 
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
+        if (gameSwitcherEl) {
+          gameSwitcherEl.classList.remove("open");
+          if (gameSwitcherBtnEl) gameSwitcherBtnEl.setAttribute("aria-expanded", "false");
+        }
         closeAllInfoTips();
         closeAllDropdowns();
         document.getElementById("endgamePopover").style.display = "none";
         closeTopupModal();
         closeAddPhaseModal();
         closeSaveIdModal();
-        closeShareImgModal();
+        closeSharePlanModal();
       }
     });
 
@@ -3784,6 +5001,7 @@
     updateSaveIdIndicator();
     sortPhases();
     render();
+    checkInitialShareParam();
   </script>
 </body>
 </html>
