@@ -177,7 +177,7 @@ module.exports = async function handler(req, res) {
     const origin = getOrigin(req);
     const pageUrl = origin ? `${origin}/share/${id}` : `/share/${id}`;
     const imgUrl = origin ? `${origin}/api/share?id=${id}&img=1` : `/api/share?id=${id}&img=1`;
-    const targetUrl = isWuwa ? `/wuwa.html?share=${encodeURIComponent(id)}` : `/?share=${encodeURIComponent(id)}`;
+    const targetUrl = isWuwa ? `/wuwa?share=${encodeURIComponent(id)}` : `/hsr?share=${encodeURIComponent(id)}`;
     const siteName = isWuwa ? "WuWa Convene Planner" : "HSR Warp Planner";
     const title = escapeHtml(record.title || siteName);
     const description = escapeHtml(record.description || (isWuwa ? "Shared Wuthering Waves convene plan." : "Shared Honkai: Star Rail warp plan."));

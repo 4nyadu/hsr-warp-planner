@@ -1629,11 +1629,11 @@
             <span class="game-switcher-caret" aria-hidden="true">&#9662;</span>
           </button>
           <div class="game-switcher-menu" role="menu" aria-label="Switch planner">
-            <a class="game-switcher-opt active" href="index.html" role="menuitem">
+            <a class="game-switcher-opt active" href="/hsr" data-local-href="index.html" role="menuitem">
               <img class="game-switcher-icon" src="images/icon-pass.png" alt="" width="22" height="22" />
               <span>HSR Warp Planner</span>
             </a>
-            <a class="game-switcher-opt" href="wuwa.html" role="menuitem">
+            <a class="game-switcher-opt" href="/wuwa" data-local-href="wuwa.html" role="menuitem">
               <img class="game-switcher-icon" src="images/wuwa-tide.png" alt="" width="22" height="22" />
               <span>WuWa Convene Planner</span>
             </a>
@@ -1671,7 +1671,7 @@
             </div>
             <ul class="info-tip-list">
               <li>Phase Timing: Calculations are most accurate assuming it is Day 1 of your selected Current Phase, since the full income for that phase is included.</li>
-              <li>Patch Income: Base pulls (F2P 78, Express 97, Express &amp; Glory 105, Express &amp; Glory+ 106; Nameless Medal adds 200 Jades / 1.25 pulls over Glory) plus up to 17 Endgame pulls (2,700 Jades), split 60% P1 / 40% P2. Expansion x.0 patches (e.g. 5.0) add +15 bonus pulls and anniversary patches (5.3) add +20 bonus pulls, also split 60% / 40%. Income starts accruing from your selected Current Phase, and any skipped phases before or between entries are saved automatically.</li>
+              <li>Patch Income: Base pulls (F2P 78, Express 97, Express &amp; Glory 105, Express &amp; Glory+ 106; Nameless Medal adds 200 Jades / 1.25 pulls over Glory) plus up to 17 Endgame pulls (2,700 Jades), split 60% P1 / 40% P2. Expansion x.0 patches (e.g. 5.0) add +15 bonus pulls and anniversary patches (5.2) add +20 bonus pulls, also split 60% / 40%. Income starts accruing from your selected Current Phase, and any skipped phases before or between entries are saved automatically.</li>
               <li>Character Banner: 0.6% base rate, soft pity at 74 (+6%/pull), hard pity at 90, 56.25% featured rate.</li>
               <li>Light Cone Banner: 0.8% base rate, soft pity at 66 (+7%/pull), hard pity at 80, 78.125% featured rate.</li>
               <li>Starlight Refund: 7.5% average pull refund is automatically factored into phase costs.</li>
@@ -2121,8 +2121,8 @@
       const parts = String(version || "0.0").split(".");
       const major = Number(parts[0]) || 0;
       const minor = Number(parts[1]) || 0;
-      // 2x bonus resets on every X.3 patch (so 4.3-5.2 share era 4, 5.3-6.2 share era 5, etc.)
-      return minor >= 3 ? major : major - 1;
+      // 2x bonus resets on every X.2 patch (so 4.2-5.1 share era 4, 5.2-6.1 share era 5, etc.)
+      return minor >= 2 ? major : major - 1;
     }
 
     function findBonusPackUsage(bonusId, targetPh) {
@@ -2337,7 +2337,7 @@
       return { base, eg, total, p1, p2 };
     }
 
-    const ANNIVERSARY_VERSIONS = new Set(["5.3"]);
+    const ANNIVERSARY_VERSIONS = new Set(["5.2"]);
 
     function getPhaseBonusInfo(phaseIdx) {
       const vi = Math.floor(phaseIdx / 2);
@@ -4953,6 +4953,11 @@
         gameSwitcherEl.classList.toggle("open", willOpen);
         gameSwitcherBtnEl.setAttribute("aria-expanded", willOpen ? "true" : "false");
       });
+      if (location.protocol === "file:") {
+        gameSwitcherEl.querySelectorAll("[data-local-href]").forEach(a => {
+          a.setAttribute("href", a.dataset.localHref);
+        });
+      }
     }
 
     // Global Outside Click, Resize/Scroll, and Escape Handlers

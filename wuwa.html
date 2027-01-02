@@ -1629,11 +1629,11 @@
             <span class="game-switcher-caret" aria-hidden="true">&#9662;</span>
           </button>
           <div class="game-switcher-menu" role="menu" aria-label="Switch planner">
-            <a class="game-switcher-opt" href="index.html" role="menuitem">
+            <a class="game-switcher-opt" href="/hsr" data-local-href="index.html" role="menuitem">
               <img class="game-switcher-icon" src="images/icon-pass.png" alt="" width="22" height="22" />
               <span>HSR Warp Planner</span>
             </a>
-            <a class="game-switcher-opt active" href="wuwa.html" role="menuitem">
+            <a class="game-switcher-opt active" href="/wuwa" data-local-href="wuwa.html" role="menuitem">
               <img class="game-switcher-icon" src="images/wuwa-tide.png" alt="" width="22" height="22" />
               <span>WuWa Convene Planner</span>
             </a>
@@ -4985,6 +4985,11 @@
         gameSwitcherEl.classList.toggle("open", willOpen);
         gameSwitcherBtnEl.setAttribute("aria-expanded", willOpen ? "true" : "false");
       });
+      if (location.protocol === "file:") {
+        gameSwitcherEl.querySelectorAll("[data-local-href]").forEach(a => {
+          a.setAttribute("href", a.dataset.localHref);
+        });
+      }
     }
 
     // Global Outside Click, Resize/Scroll, and Escape Handlers
