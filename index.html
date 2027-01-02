@@ -1062,6 +1062,34 @@
       color: var(--dim);
       line-height: 1.4;
     }
+
+    .save-id-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #4ade80;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .save-id-dot.on {
+      display: inline-block;
+    }
+
+    .save-id-status {
+      min-height: 16px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .save-id-status.ok {
+      color: #86efac;
+    }
+
+    .save-id-status.err {
+      color: var(--danger);
+    }
   </style>
 </head>
 <body>
@@ -1076,6 +1104,15 @@
       </div>
       <div class="topbar-right">
         <span class="status-msg" id="copyStatus" aria-live="polite"></span>
+        <button type="button" class="btn sm" id="openSaveIdBtn" title="Save or load your full plan with an ID">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span>Save / Load</span>
+          <span class="save-id-dot" id="saveIdDot" aria-hidden="true"></span>
+        </button>
         <button type="button" class="btn sm" id="copyImageBtn" title="Copy summary image to clipboard">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -1384,6 +1421,31 @@
     </div>
   </div>
 
+  <!-- Save / Load Plan ID Modal -->
+  <div class="modal-backdrop" id="saveIdModal" aria-hidden="true">
+    <div class="modal" style="max-width:410px;">
+      <div class="modal-head">
+        <strong>Save / Load Plan</strong>
+        <button type="button" class="btn ghost sm" id="closeSaveIdBtn" aria-label="Close">&times;</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.45;">
+        No password needed. Enter any ID to save or load your full plan across devices. Anyone with the ID can view or overwrite it.
+      </div>
+      <div class="field">
+        <label for="planIdInput">
+          <span>Plan ID</span>
+          <span style="color:var(--dim);font-weight:400;">2–40 chars: a-z, 0-9, -, _</span>
+        </label>
+        <input class="control" id="planIdInput" placeholder="e.g. myusername" maxlength="40" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="save-id-status" id="saveIdStatus" aria-live="polite"></div>
+      <div class="ap-footer" style="margin-top:12px;">
+        <button type="button" class="btn" id="loadPlanIdBtn">Load</button>
+        <button type="button" class="btn primary" id="savePlanIdBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Share Image Fallback Modal -->
   <div class="modal-backdrop" id="shareImgModal" aria-hidden="true">
     <div class="modal" style="max-width:760px;">
@@ -1412,6 +1474,8 @@
     const LC_RATE = 0.78125;  // empirical 75/25 + featured pool rate
     const ROADMAP_STARLIGHT_REFUND = 0.075;
     const STORAGE_KEY = "hsr_warp_planner_state_v1";
+    const SAVE_ID_KEY = "hsr_warp_planner_save_id_v1";
+    const PLAN_ID_REGEX = /^[a-z0-9][a-z0-9_-]{1,39}$/;
 
     const PROJECTED_LEAKS = {
       "4.8-1": ["Ellen", "Astra Yao", "Robin • Summeretto"],
@@ -1497,26 +1561,31 @@
       };
     }
 
+    function mergeLoadedState(parsed) {
+      const base = defaultState();
+      if (!parsed || typeof parsed !== "object") return base;
+      const merged = {
+        ...base,
+        ...parsed,
+        simple: {
+          ...base.simple,
+          ...(parsed.simple && typeof parsed.simple === "object" ? parsed.simple : {})
+        }
+      };
+      if (merged.tab !== "roadmap" && merged.tab !== "simple") merged.tab = "roadmap";
+      if (!Array.isArray(merged.phases)) merged.phases = [];
+      if (!Array.isArray(merged.simple.targets) || merged.simple.targets.length === 0) {
+        merged.simple.targets = base.simple.targets;
+      }
+      return merged;
+    }
+
     function loadState() {
       const base = defaultState();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return base;
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object") return base;
-        const merged = {
-          ...base,
-          ...parsed,
-          simple: {
-            ...base.simple,
-            ...(parsed.simple && typeof parsed.simple === "object" ? parsed.simple : {})
-          }
-        };
-        if (!Array.isArray(merged.phases)) merged.phases = [];
-        if (!Array.isArray(merged.simple.targets) || merged.simple.targets.length === 0) {
-          merged.simple.targets = base.simple.targets;
-        }
-        return merged;
+        return mergeLoadedState(JSON.parse(raw));
       } catch (e) {
         return base;
       }
@@ -3380,6 +3449,173 @@
       }
     });
 
+    // ---------- Save / Load Plan ID Modal ----------
+    function getStoredSaveId() {
+      try {
+        return localStorage.getItem(SAVE_ID_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function setStoredSaveId(id) {
+      try {
+        if (id) localStorage.setItem(SAVE_ID_KEY, id);
+        else localStorage.removeItem(SAVE_ID_KEY);
+      } catch (e) {
+        // Ignore storage errors
+      }
+      updateSaveIdIndicator();
+    }
+
+    function updateSaveIdIndicator() {
+      const id = getStoredSaveId();
+      const dot = document.getElementById("saveIdDot");
+      const btn = document.getElementById("openSaveIdBtn");
+      if (dot) dot.classList.toggle("on", !!id);
+      if (btn) btn.title = id ? `Save or load plan (last ID: ${id})` : "Save or load your full plan with an ID";
+    }
+
+    function setSaveIdStatus(msg, kind = "") {
+      const el = document.getElementById("saveIdStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "save-id-status" + (kind ? ` ${kind}` : "");
+    }
+
+    function setSaveIdBusy(busy, activeLabel = "") {
+      const saveBtn = document.getElementById("savePlanIdBtn");
+      const loadBtn = document.getElementById("loadPlanIdBtn");
+      const input = document.getElementById("planIdInput");
+      if (saveBtn) {
+        saveBtn.disabled = busy;
+        saveBtn.textContent = busy && activeLabel === "save" ? "Saving..." : "Save";
+      }
+      if (loadBtn) {
+        loadBtn.disabled = busy;
+        loadBtn.textContent = busy && activeLabel === "load" ? "Loading..." : "Load";
+      }
+      if (input) input.disabled = busy;
+    }
+
+    function openSaveIdModal() {
+      const input = document.getElementById("planIdInput");
+      const savedId = getStoredSaveId();
+      if (input) input.value = savedId;
+      setSaveIdStatus(
+        savedId ? `Last used ID: "${savedId}".` : "",
+        ""
+      );
+      const modal = document.getElementById("saveIdModal");
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+      if (input) setTimeout(() => input.focus(), 0);
+    }
+
+    function closeSaveIdModal() {
+      const modal = document.getElementById("saveIdModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    function normalizePlanId(raw) {
+      return String(raw || "").trim().toLowerCase();
+    }
+
+    function formatSavedTime(ts) {
+      if (!ts) return "";
+      try {
+        return new Date(ts).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit"
+        });
+      } catch (e) {
+        return "";
+      }
+    }
+
+    async function handleSaveToId() {
+      if (location.protocol === "file:") {
+        setSaveIdStatus("Cloud save works on your Vercel site (not local file://).", "err");
+        return;
+      }
+      const input = document.getElementById("planIdInput");
+      const id = normalizePlanId(input.value);
+      if (!PLAN_ID_REGEX.test(id)) {
+        setSaveIdStatus("Use 2–40 chars: letters, numbers, dashes, or underscores.", "err");
+        input.focus();
+        return;
+      }
+      input.value = id;
+      setSaveIdBusy(true, "save");
+      setSaveIdStatus("");
+      try {
+        const resp = await fetch("/api/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, state })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.error || `Save failed (HTTP ${resp.status}).`);
+        }
+        setStoredSaveId(id);
+        const when = formatSavedTime(data.updatedAt);
+        setSaveIdStatus(`Saved to "${id}"${when ? ` (${when})` : ""}.`, "ok");
+        showCopyStatus(`Saved "${id}"`);
+      } catch (err) {
+        setSaveIdStatus(err.message || "Could not save right now.", "err");
+      } finally {
+        setSaveIdBusy(false);
+      }
+    }
+
+    async function handleLoadFromId() {
+      if (location.protocol === "file:") {
+        setSaveIdStatus("Cloud load works on your Vercel site (not local file://).", "err");
+        return;
+      }
+      const input = document.getElementById("planIdInput");
+      const id = normalizePlanId(input.value);
+      if (!PLAN_ID_REGEX.test(id)) {
+        setSaveIdStatus("Use 2–40 chars: letters, numbers, dashes, or underscores.", "err");
+        input.focus();
+        return;
+      }
+      input.value = id;
+      setSaveIdBusy(true, "load");
+      setSaveIdStatus("");
+      try {
+        const resp = await fetch(`/api/save?id=${encodeURIComponent(id)}`);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.error || `Load failed (HTTP ${resp.status}).`);
+        }
+        state = mergeLoadedState(data.state);
+        sortPhases();
+        setStoredSaveId(id);
+        render();
+        const when = formatSavedTime(data.updatedAt);
+        setSaveIdStatus(`Loaded "${id}"${when ? ` (saved ${when})` : ""}.`, "ok");
+        showCopyStatus(`Loaded "${id}"`);
+      } catch (err) {
+        setSaveIdStatus(err.message || "Could not load right now.", "err");
+      } finally {
+        setSaveIdBusy(false);
+      }
+    }
+
+    // Save / Load ID Modal Events
+    document.getElementById("openSaveIdBtn").addEventListener("click", openSaveIdModal);
+    document.getElementById("closeSaveIdBtn").addEventListener("click", closeSaveIdModal);
+    document.getElementById("savePlanIdBtn").addEventListener("click", handleSaveToId);
+    document.getElementById("loadPlanIdBtn").addEventListener("click", handleLoadFromId);
+    document.getElementById("saveIdModal").addEventListener("click", e => {
+      if (e.target.id === "saveIdModal") closeSaveIdModal();
+    });
+
     // Share Image Modal Events
     document.getElementById("closeShareImgBtn").addEventListener("click", closeShareImgModal);
     document.getElementById("doneShareImgBtn").addEventListener("click", closeShareImgModal);
@@ -3537,6 +3773,7 @@
         document.getElementById("endgamePopover").style.display = "none";
         closeTopupModal();
         closeAddPhaseModal();
+        closeSaveIdModal();
         closeShareImgModal();
       }
     });
@@ -3544,6 +3781,7 @@
     // ---------- Init ----------
     initSelects();
     renderLeaksTable();
+    updateSaveIdIndicator();
     sortPhases();
     render();
   </script>
